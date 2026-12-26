@@ -4037,21 +4037,16 @@ requestAnimationFrame(draw)})();
 :root:root:root:root:root:root:root[data-pal=koi] #aglow::before,:root:root:root:root:root:root:root[data-pal=koi] #aglow::after{opacity:0!important;animation:none!important}
 </style>
 <script>
-(()=>{const c=document.getElementById('fish'),g=c.getContext('2d'),N=40,L=150;let last=0,key='',F=[];
-function art(i){const c=document.createElement('canvas');c.width=440;c.height=220;const x=c.getContext('2d');x.translate(0,110);
-const P=d=>new Path2D(d);
-const fin=d=>{const G=x.createRadialGradient(250,0,20,200,0,200);G.addColorStop(0,'rgba(255,250,244,.92)');G.addColorStop(1,'rgba(255,232,224,.6)');x.fillStyle=G;x.fill(P(d))};
-for(const m of [1,-1])fin(`M308 ${40*m}C300 ${74*m} 262 ${98*m} 226 ${90*m}C232 ${66*m} 254 ${50*m} 270 ${38*m}Z`);
-fin('M128 -10C96 -20 66 -76 14 -68C40 -40 44 -14 62 0C44 14 40 40 14 68C66 76 96 20 128 10Z');
-const body=P('M410 0C410 -36 378 -55 328 -54C262 -52 188 -30 112 -11L112 11C188 30 262 52 328 54C378 55 410 36 410 0Z');
-x.fillStyle='#fffaf3';x.fill(body);x.save();x.clip(body);
-const spot=(X,Y,w,h,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(X,Y,w,h,.15,0,7);x.fill()};
-if(i){spot(358,-4,30,27,'#f39a4a');spot(246,12,48,36,'#f39a4a');spot(168,-14,26,19,'#4a4650')}
-else{spot(366,0,27,25,'#e85a42');spot(250,-8,54,40,'#e85a42');spot(160,9,27,20,'#e85a42')}
-const S=x.createLinearGradient(0,-56,0,56);[[0,'rgba(120,70,60,.24)'],[.28,'rgba(120,70,60,0)'],[.45,'rgba(255,255,255,.38)'],[.68,'rgba(255,255,255,0)'],[1,'rgba(120,70,60,.24)']].forEach(a=>S.addColorStop(a[0],a[1]));
-x.fillStyle=S;x.fillRect(100,-60,320,120);x.restore();
-for(const m of [1,-1]){x.fillStyle='#2a2630';x.beginPath();x.arc(374,31*m,7,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(376.5,31*m-2.5,2.4,0,7);x.fill()}
-return c}
+(()=>{const c=document.getElementById('fish'),g=c.getContext('2d'),L=150;let last=0,key='',F=[];
+function pts(d){const t=d.match(/[MCLZ]|-?[\d.]+/g),o=[];let k=0,c='',x=0,y=0;const num=()=>+t[k++];
+while(k<t.length){if(/[MCLZ]/.test(t[k]))c=t[k++];if(c=='Z')continue;
+if(c=='C'){const q=[num(),num(),num(),num(),num(),num()];for(let n=1;n<=18;n++){const u=n/18,v=1-u,w=[v*v*v,3*v*v*u,3*v*u*u,u*u*u];o.push([w[0]*x+w[1]*q[0]+w[2]*q[2]+w[3]*q[4],w[0]*y+w[1]*q[1]+w[2]*q[3]+w[3]*q[5]])}x=q[4];y=q[5]}
+else{const X=num(),Y=num();if(c=='L')for(let n=1;n<=12;n++)o.push([x+(X-x)*n/12,y+(Y-y)*n/12]);else o.push([X,Y]);x=X;y=Y}}return o}
+const oval=(X,Y,w,h)=>Array.from({length:28},(_,n)=>[X+Math.cos(n/28*6.2832)*w,Y+Math.sin(n/28*6.2832)*h]);
+function art(i){return{fins:[1,-1].map(m=>pts(`M308 ${40*m}C300 ${74*m} 262 ${98*m} 226 ${90*m}C232 ${66*m} 254 ${50*m} 270 ${38*m}Z`)).concat([pts('M128 -10C96 -20 66 -76 14 -68C40 -40 44 -14 62 0C44 14 40 40 14 68C66 76 96 20 128 10Z')]),
+body:pts('M410 0C410 -36 378 -55 328 -54C262 -52 188 -30 112 -11L112 11C188 30 262 52 328 54C378 55 410 36 410 0Z'),
+spots:(i?[[358,-4,30,27,'#f39a4a'],[246,12,48,36,'#f39a4a'],[168,-14,26,19,'#4a4650']]:[[366,0,27,25,'#e85a42'],[250,-8,54,40,'#e85a42'],[160,9,27,20,'#e85a42']]).map(a=>[oval(...a),a[4]]),
+eyes:[1,-1].flatMap(m=>[[oval(374,31*m,7,7),'#2a2630'],[oval(376.5,31*m-2.5,2.4,2.4),'#fff']])}}
 function load(){const a=document.getElementById('aglow'),k=document.documentElement.dataset.theme||'';if(!a||F.length)return;
 key=k;
 [0,1].forEach(i=>{if(F[i])return;const img=art(i);
@@ -4066,10 +4061,13 @@ f.x+=Math.cos(f.h)*v*dt;f.y+=Math.sin(f.h)*v*dt;f.trail.unshift([f.x,f.y]);
 let len=0,n=1;for(;n<f.trail.length&&len<L+10;n++)len+=Math.hypot(f.trail[n][0]-f.trail[n-1][0],f.trail[n][1]-f.trail[n-1][1]);f.trail.length=n}
 function at(f,d){const T=f.trail;for(let n=1;n<T.length;n++){const dx=T[n-1][0]-T[n][0],dy=T[n-1][1]-T[n][1],l=Math.hypot(dx,dy);if(!l)continue;
 if(d<=l||n==T.length-1){const k=d/l;return[T[n-1][0]-dx*k,T[n-1][1]-dy*k,Math.atan2(dy,dx)]}d-=l}return[f.x,f.y,f.h]}
-function paint(f){const im=f.img;const sw=im.width/N,dw=L/N,dh=L*im.height/im.width,P=[];
-for(let n=0;n<=N;n++){const u=n/N,[x,y,a]=at(f,n*dw),o=(1.2+13*u*u)*Math.sin(f.ph-u*4.2);P.push([x-Math.sin(a)*o,y+Math.cos(a)*o])}
-for(let n=N-1;n>=0;n--){const [x1,y1]=P[n],[x0,y0]=P[n+1];g.save();g.translate((x0+x1)/2,(y0+y1)/2);g.rotate(Math.atan2(y1-y0,x1-x0));
-const l=Math.hypot(x1-x0,y1-y0);g.drawImage(im,im.width-(n+1)*sw,0,sw,im.height,-l/2-.35,-dh/2,l+.7,dh);g.restore()}}
+function paint(f){const k=L/440;
+const map=([X,Y])=>{const d=(440-X)*k,u=d/L,[x,y,a]=at(f,d),o=(1.2+13*u*u)*Math.sin(f.ph-u*4.2)+Y*k;return[x-Math.sin(a)*o,y+Math.cos(a)*o]};
+const path=q=>{g.beginPath();q.forEach((p,n)=>{const [x,y]=map(p);n?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()},fill=(q,col)=>{path(q);g.fillStyle=col;g.fill()};
+f.img.fins.forEach(q=>fill(q,'rgba(255,238,230,.78)'));
+fill(f.img.body,'#fffaf3');g.save();g.clip();f.img.spots.forEach(([q,col])=>fill(q,col));
+path(f.img.body);g.strokeStyle='rgba(120,70,60,.14)';g.lineWidth=1.6;g.stroke();g.restore();
+f.img.eyes.forEach(([q,col])=>fill(q,col))}
 function frame(ms){requestAnimationFrame(frame);if(document.documentElement.dataset.pal!='koi')return;load();
 const dt=Math.min(.05,(ms-last)/1000||0);last=ms;const k=Math.min(2,devicePixelRatio||1),W=Math.round(innerWidth*k),H=Math.round(innerHeight*k);
 if(c.width!=W||c.height!=H){c.width=W;c.height=H}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,innerWidth,innerHeight);
