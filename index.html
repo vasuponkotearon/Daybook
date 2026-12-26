@@ -47,7 +47,7 @@ nav button.on{background:var(--ink);color:var(--on)}nav button.on .ic{stroke:var
 .moods button.on{border:1.5px solid var(--ink);background:var(--soft)}
 input,select,textarea{font:inherit;color:var(--tx);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 textarea{min-height:84px;resize:vertical}
-.f{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.f>*{flex:1 1 110px}.f .btn{flex:0 0 auto}.slp.card{padding:14px 16px}.slr{display:flex;align-items:center;justify-content:space-between;gap:10px}.slr .btn{padding:8px 16px;font-size:14px}.slp summary{color:var(--mut);font-size:13px;margin-top:6px;cursor:pointer}#acn:placeholder-shown~.btn{display:none}
+.f{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.f>*{flex:1 1 110px}.f .btn{flex:0 0 auto}.slp.card{padding:14px 16px}.sbar{display:flex;height:96px;margin:18px 0 26px}.sbar>div{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center}.sbar i{width:100%;max-width:22px;border-radius:99px}.sbar small{position:absolute;top:100%;margin-top:6px;font:400 11px var(--f1);color:var(--mut)}.slk{display:flex;justify-content:center;gap:14px;font:400 12px var(--f1);color:var(--mut)}.slk i{display:inline-block;width:9px;height:9px;border-radius:9px;margin-right:5px}.card:has(>.mbtn){position:relative}.card>.mbtn{position:absolute;top:18px;right:14px;margin:0;z-index:2}.sll{display:block;margin:4px 0 0 auto;background:none;border:0;padding:8px 12px;color:var(--mut);font:500 13px var(--f1);cursor:pointer}.slh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.slh button{background:none;border:0;color:var(--mut);font-size:22px;padding:4px 14px;cursor:pointer}.slh button:disabled{opacity:.25}.slm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:8px}.slm>small{color:var(--mut)}.slm div{padding:6px 0;border-radius:12px;font:500 14px var(--f1);color:var(--tx)}.slm div small{display:block;font-size:10px;color:var(--tx);opacity:.6}.slr{display:flex;align-items:center;justify-content:space-between;gap:10px}.slr .btn{padding:8px 16px;font-size:14px}.slp summary{color:var(--mut);font-size:13px;margin-top:6px;cursor:pointer}#acn:placeholder-shown~.btn{display:none}
 .li{display:flex;align-items:center;gap:10px;padding:9px 0}
 .li .t{flex:0 1 auto}.li small{color:var(--mut);display:block;line-height:1.3}.dl{flex:1;border-bottom:2px dotted var(--line);min-width:12px;margin-top:8px}
 .li b{font:500 15px var(--f3)}
@@ -515,7 +515,7 @@ return `<div class="card"><h2>${ic('flag')}Deadlines & exams</h2>
 ${L.length?L.map(z=>`<div class="li"><button class="ck ${z.x?'on':''}" onclick="tgD(${z.id})" aria-label="Done">${z.x?'✓':''}</button><i class="dot k${DC[z.t]||2}"></i><div class="t" style="${z.x?'text-decoration:line-through;color:var(--mut)':''}">${e(z.n)}<small>${z.t} · ${ld(z.d,{weekday:'short',month:'short',day:'numeric'})}</small></div><span class="dl"></span><b${!z.x&&diff(today,z.d)<=2?' style="color:var(--red)"':''}>${dueTxt(z)}</b><button class="x" onclick="S.dues=S.dues.filter(q=>q.id!=${z.id});up()" aria-label="Delete">✕</button></div>`).join(''):'<p class="mut" style="margin:0">Nothing due. Add an assignment or exam above.</p>'}</div>`}
 function addD(q){q.preventDefault();const n=$('#dn').value.trim(),d=$('#dd').value;if(!n)return $('#dn').focus();if(!d)return $('#dd').focus();S.dues.push({id:uid(),n,t:$('#dt').value,d,x:0});up()}
 const tgD=id=>{const z=S.dues.find(q=>q.id==id);if(z){z.x=z.x?0:1;up()}};
-const bars=(v,mx,lab,lb)=>{const W=300,H=70,n=v.length,g=n>10?2:8,bw=(W-g*(n-1))/n;return `<svg viewBox="0 0 ${W} ${H+16}" width="100%" role="img" aria-label="${lab}">`+v.map((y,i)=>{const h=y>0?Math.max(3,y/mx*H):0,x=i*(bw+g);return `<rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--ink)"/>`+(lb?`<text x="${(x+bw/2).toFixed(1)}" y="${H+13}" text-anchor="middle" font-size="10" fill="var(--mut)" font-family="DM Mono,monospace">${lb[i]}</text>`:'')}).join('')+`<path d="M0 ${H+.5}H${W}" stroke="var(--line)"/></svg>`};
+const bars=(v,mx,lab,lb,goal)=>{const W=300,H=70,n=v.length,g=n>10?2:8,bw=(W-g*(n-1))/n;return `<svg viewBox="0 0 ${W} ${H+16}" width="100%" role="img" aria-label="${lab}">`+(goal?`<line x1="0" x2="${W}" y1="${H-goal/mx*H}" y2="${H-goal/mx*H}" stroke="var(--mut)" stroke-dasharray="4 3" style="pointer-events:none"/><text x="${W}" y="${H-goal/mx*H-3}" text-anchor="end" font-size="9" fill="var(--mut)">${goal} h</text>`:'')+v.map((y,i)=>{const h=y>0?Math.max(3,y/mx*H):0,x=i*(bw+g);return `<rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--ink)"/>`+(lb?`<text x="${(x+bw/2).toFixed(1)}" y="${H+13}" text-anchor="middle" font-size="10" fill="var(--mut)" font-family="DM Mono,monospace">${lb[i]}</text>`:'')}).join('')+`<path d="M0 ${H+.5}H${W}" stroke="var(--line)"/></svg>`};
 const ev=d=>{return [...S.tasks.filter(k=>k.d==d),...S.imp.filter(i=>i.y?d.slice(5)==i.d.slice(5):d==i.d).map(i=>({id:'i'+i.id,n:(i.t=='birthday'?'Birthday: ':'')+i.n,h:'',c:1,kind:'imp'})),...S.dues.filter(z=>z.d==d).map(z=>({id:'d'+z.id,did:z.id,n:(z.t=='exam'?'Exam: ':'Due: ')+z.n,h:'',c:DC[z.t]||2,x:z.x,kind:'due'}))].sort((a,b)=>(a.h||'99').localeCompare(b.h||'99'))};
 const ld=(d,o)=>lc(d).toLocaleDateString('en-US',o);
 function calHTML(){const f=new Date(cy,cm,1),n=new Date(cy,cm+1,0).getDate(),rows=Math.ceil((f.getDay()+n)/7),dl=ev(sel),sp=spent(sel),inc=sumTx(S.tx.filter(x=>x.d==sel),'i');
@@ -553,7 +553,8 @@ ${lst||`<p class="mut" style="margin:10px 0 0">${mt.length?'No entries match you
 <div class="card"><h2>${ic('repeat')}Recurring</h2>${S.rec.length?S.rec.map(r=>`<div class="li"><span class="ti">${ic(CI[r.c]||'dots',22)}</span><div class="t">${e(r.n)}<small>${r.t=='e'?'Expense':'Income'} · ${isW(r)?'every '+RWD[r.w]:'monthly on the '+ord(r.day)}</small></div><span class="dl"></span><b>${r.t=='e'?'-':'+'}${fm(r.a)}</b><button class="x" onclick="S.rec=S.rec.filter(z=>z.id!=${r.id});up()" aria-label="Delete">✕</button></div>`).join(''):'<p class="mut" style="margin:0 0 6px">Bills and subscriptions added here are logged automatically every month.</p>'}
 <form class="f" style="margin-top:14px" onsubmit="addR(event)"><input id="rn" placeholder="Name, e.g. Phone bill" style="flex:2 1 160px" aria-label="Name"><input id="ra" type="number" step="any" inputmode="decimal" min="0" placeholder="Amount" aria-label="Amount"><select id="rc" aria-label="Category"><optgroup label="Expense">${EC.map(c=>`<option value="e:${e(c)}">${c}</option>`).join('')}</optgroup><optgroup label="Income">${IC.map(c=>`<option value="i:${e(c)}">${c}</option>`).join('')}</optgroup></select><select id="rf" aria-label="How often" onchange="$('#rd').hidden=this.value!=''"><option value="">Monthly by date</option>${RWD.map((d,i)=>`<option value="${i}">Every ${d}</option>`).join('')}</select><input id="rd" type="number" min="1" max="28" placeholder="Day (1-28)" aria-label="Day of month"><select id="rac" aria-label="Account">${S.acc.map(a=>`<option value="${a.id}">${e(a.n)}</option>`).join('')}</select><button class="btn">Add</button></form></div>
 <div class="card"><h2>Budgets</h2><label class="mut">Monthly budget ${syncB()?'(total of the categories below)':'(all spending)'}<input type="number" step="any" value="${S.budget}" ${syncB()?'readonly':''} onchange="S.budget=+this.value||1;up()" style="margin:6px 0 12px"></label>${EC.map(c=>`<div class="li"><span class="ti">${ic(CI[c],22)}</span><div class="t">${e(c)}</div><span class="dl"></span><input type="number" min="0" step="any" inputmode="decimal" placeholder="No limit" value="${S.cb[c]||''}" data-c="${e(c)}" onchange="setCB(this.dataset.c,this.value)" aria-label="${e(c)} budget"></div>`).join('')}</div>${accCard()}${debtCard()}`},
-insights(){const N=ip=='w'?7:30,days=[],pv=[];for(let k=N-1;k>=0;k--)days.push(addd(today,-k));for(let k=2*N-1;k>=N;k--)pv.push(addd(today,-k));
+insights(){return this.insightsMain()},
+insightsMain(){const N=ip=='w'?7:30,days=[],pv=[];for(let k=N-1;k>=0;k--)days.push(addd(today,-k));for(let k=2*N-1;k>=N;k--)pv.push(addd(today,-k));
 const d2=d=>S.days[d]||{mood:-1,water:0,habits:{}},mvs=days.map(d=>d2(d).mood),mk2=mvs.filter(v=>v>=0),am=mk2.length?mk2.reduce((a,b)=>a+b,0)/mk2.length:-1,
 wv=days.map(d=>d2(d).water),wr=wv.filter(v=>v>0),aw=wr.length?wr.reduce((a,b)=>a+b,0)/wr.length:0,sv=days.map(spent),ts=sv.reduce((a,b)=>a+b,0),ps=pv.reduce((a,d)=>a+spent(d),0),
 pt=S.tx.filter(x=>x.d>=days[0]&&x.d<=today),ti=sumTx(pt,'i'),dl=ps>0?Math.round((ts-ps)/ps*100):null,ct={};pt.filter(x=>x.t=='e').forEach(x=>ct[x.c]=(ct[x.c]||0)+x.a);
@@ -674,27 +675,34 @@ const EXT=['Walk','Run','Gym','Cycle','Yoga','Swim','Sport','Other'],BOXI=[0,1,2
 const hm=t=>new Date(t).toTimeString().slice(0,5),stale=()=>Date.now()-S.bed>72e6;
 function bedNow(){S.bed=Date.now();up()}
 function wakeNow(){const n=Date.now(),d=iso(new Date(n));D(d).sl={b:hm(S.bed),w:hm(n),h:+((n-S.bed)/36e5).toFixed(1)};delete S.bed;up();if(d!=today)location.reload()}
-function sleepCard(){const s=D(today).sl||{},days=[...Array(7)].map((_,i)=>addd(today,i-6)),vals=days.map(d=>((S.days[d]||{}).sl||{}).h||0),a=vals.filter(v=>v>0),on=!!S.bed,old=on&&stale(),
-h=Math.floor(s.h||0),m=Math.round(((s.h||0)-h)*60),col=(l,v)=>`<div><span class="mut">${l}</span><b>${v||'–'}</b></div>`;
-const line=on?`In bed since ${hm(S.bed)}`:s.h?`${h}h ${m}m <span class="mut">${s.b} – ${s.w}</span>`:'<span class="mut">Not logged yet</span>';
+const slCol=h=>`color-mix(in srgb,var(--ink) ${h>=(S.sg||8)?58:h>=6?30:12}%,var(--paper))`;
+const CAL={sl:[false,0],ex:[false,0]};
+function monthMore(k){const st=CAL[k],ex=k=='ex',goal=S.sg||8,t=lc(today),m=new Date(t.getFullYear(),t.getMonth()+st[1],1),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),pre=iso(m).slice(0,8);
+const V=[...Array(n)].map((_,i)=>{const d=S.days[pre+String(i+1).padStart(2,'0')]||{};return ex?(d.ex||[]).reduce((a,x)=>a+x.m,0):(d.sl||{}).h||0}),got=V.filter(x=>x),max=Math.max(60,...got);
+const shade=v=>Math.round(ex?8+34*v/max:Math.max(8,Math.min(42,8+(v-4)*7)));
+return `<button class="sll mbtn" aria-expanded="${st[0]}" onclick="CAL.${k}=[${!st[0]},0];render()">${st[0]?'Close':'Month details ›'}</button>${st[0]?`<div class="slh"><button aria-label="Previous month" onclick="CAL.${k}[1]--;render()">‹</button><b>${m.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</b><button aria-label="Next month" ${st[1]<0?'':'disabled'} onclick="CAL.${k}[1]++;render()">›</button></div>
+<div class="slm">${['S','M','T','W','T','F','S'].map(x=>`<small>${x}</small>`).join('')}${'<i></i>'.repeat(m.getDay())}${V.map((v,i)=>`<div${v?` style="background:${ex?`color-mix(in srgb,var(--ink) ${shade(v)}%,transparent)`:slCol(v)}"`:''}><small>${i+1}</small>${v||'·'}</div>`).join('')}</div>
+<div class="mut">${!got.length?'Nothing logged this month':ex?`Minutes per day. Darker means more (${got.length} active days)`:`Hours per night. ${got.filter(x=>x<goal).length} of ${got.length} under ${goal} h`}</div>`:''}`}
+function sleepCard(){const s=D(today).sl||{},days=[...Array(7)].map((_,i)=>addd(today,i-6)),vals=days.map(d=>((S.days[d]||{}).sl||{}).h||0),a=vals.filter(v=>v>0),on=!!S.bed,old=on&&stale();
+const line=on?`In bed since ${hm(S.bed)}`:s.h?`${s.h} h <span class="mut">${s.b?s.b+' – '+s.w:''}</span>`:'<span class="mut">Not logged yet</span>';
 return `<div class="card slp"><div class="slr"><div>${ic('moon',20)} <b>Sleep</b><div>${line}</div></div>${old?'':`<button class="btn" onclick="${on?'wakeNow()':'bedNow()'}">${on?'I’m up':'Sleep'}</button>`}</div>
 ${old?'<p class="mut">Over 20 hours ago. Enter your wake time under More.</p>':''}
 <details><summary>More</summary><div class="f" style="margin-top:8px"><label class="mut">Bedtime<input id="slb" type="time" value="${on?hm(S.bed):s.b||'23:00'}"></label><label class="mut">Woke up<input id="slw" type="time" value="${s.w||'07:00'}"></label><button class="btn" style="align-self:flex-end" onclick="saveSl()">Save</button></div>
-${on?'<button class="btn l" onclick="delete S.bed;up()">Cancel bedtime</button>':''}
+${on?'<button class="sll" onclick="delete S.bed;up()">Cancel bedtime</button>':''}
 ${bars(vals,10,'Sleep hours, last 7 days',days.map(d=>WD[lc(d).getDay()][0]))}<div class="mut">7-day average ${a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'–'} h</div></details></div>`}
 function saveSl(){const b=$('#slb').value,w=$('#slw').value;if(!b||!w)return;let m=tm(w)-tm(b);if(m<=0)m+=1440;D(today).sl={b,w,h:+(m/60).toFixed(1)};delete S.bed;up()}
 let exOpen=false;
 function exStart(){S.exs={at:Date.now(),t:$('#exk').value};up()}
 function exStop(){const n=Date.now(),d=iso(new Date(n)),x=D(d);(x.ex=x.ex||[]).push({t:S.exs.t,m:Math.max(1,Math.round((n-S.exs.at)/6e4))});delete S.exs;up();if(d!=today)location.reload()}
 function exCard(){const L=D(today).ex||[],wk=[...Array(7)].map((_,i)=>addd(today,i-6)),mins=wk.map(d=>((S.days[d]||{}).ex||[]).reduce((a,x)=>a+x.m,0)),tot=mins.reduce((a,b)=>a+b,0),on=S.exs;
-return `<div class="card slp"><div class="slr"><div>${ic('dumb',20)} <b>Exercise</b><div>${on?`${on.t} since ${hm(on.at)}`:`${L.reduce((a,x)=>a+x.m,0)} min today <span class="mut">${tot} / 150 this week</span>`}</div></div><div style="display:flex;gap:6px">${on?'':`<select id="exk" aria-label="Type" style="width:auto">${EXT.map(x=>`<option>${x}</option>`).join('')}</select>`}<button class="btn" onclick="${on?'exStop()':'exStart()'}">${on?'Stop':'Start'}</button></div></div>
+return `<div class="card slp"><div class="slr"><div>${ic('dumb',20)} <b>Exercise</b><div>${on?`${on.t} since ${hm(on.at)}`:`${L.reduce((a,x)=>a+x.m,0)} min <span class="mut">${tot} / 150 this week</span>`}</div></div><div style="display:flex;gap:6px">${on?'':`<select id="exk" aria-label="Timer type" style="width:auto">${EXT.map(x=>`<option>${x}</option>`).join('')}</select>`}<button class="btn" onclick="${on?'exStop()':'exStart()'}">${on?'Stop':'Start'}</button></div></div>
 <details ${exOpen?'open':''} ontoggle="exOpen=this.open"><summary>More</summary><form class="f" style="margin-top:8px" onsubmit="addEx(event)"><select id="ext" aria-label="Type">${EXT.map(x=>`<option>${x}</option>`).join('')}</select><input id="exm" type="number" min="1" inputmode="numeric" placeholder="Minutes" aria-label="Minutes"><button class="btn">Add</button></form>
-${on?'<button class="btn l" onclick="delete S.exs;up()">Cancel timer</button>':''}
+${on?'<button class="sll" onclick="delete S.exs;up()">Cancel timer</button>':''}
 ${L.map((x,i)=>`<div class="li"><span class="ti">${ic('dumb',22)}</span><div class="t">${x.t}</div><span class="dl"></span><b>${x.m} min</b><button class="x" onclick="D(today).ex.splice(${i},1);up()" aria-label="Delete">✕</button></div>`).join('')}${bars(mins,Math.max(...mins,30),'Exercise minutes, last 7 days',wk.map(d=>WD[lc(d).getDay()][0]))}</details></div>`}
 function addEx(q){q.preventDefault();const m=+$('#exm').value;if(!(m>0))return $('#exm').focus();const t=D(today);t.ex=t.ex||[];t.ex.push({t:$('#ext').value,m});up()}
 function healthIns(days,lb){const sl=days.map(d=>((S.days[d]||{}).sl||{}).h||0),a=sl.filter(v=>v>0),ex=days.map(d=>((S.days[d]||{}).ex||[]).reduce((s,x)=>s+x.m,0)),te=ex.reduce((x,y)=>x+y,0);
-return `<div class="card"><h2>${ic('moon')}Sleep</h2><div class="big">${a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'-'} <small>hours a night</small></div><div class="mut">Average over ${a.length} logged ${a.length==1?'night':'nights'}</div>${bars(sl,10,'Sleep by night',lb)}</div>
-<div class="card"><h2>${ic('dumb')}Exercise</h2><div class="big">${te} <small>minutes</small></div><div class="mut">${ex.filter(v=>v>0).length} active days</div>${bars(ex,Math.max(...ex,30),'Exercise by day',lb)}</div>`}
+return `<div class="card"><h2>${ic('moon')}Sleep</h2><div class="big">${a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'-'} <small>hours a night</small></div><div class="mut">Average over ${a.length} logged ${a.length==1?'night':'nights'}</div>${bars(sl,10,'Sleep by night',lb)}${monthMore('sl')}</div>
+<div class="card"><h2>${ic('dumb')}Exercise</h2><div class="big">${te} <small>minutes</small></div><div class="mut">${ex.filter(v=>v>0).length} active days</div>${bars(ex,Math.max(...ex,30),'Exercise by day',lb)}${monthMore('ex')}</div>`}
 const dueCards=()=>S.cards.filter(c=>c.due<=today);
 function cardsCard(){if(rv)return rvCard();const due=dueCards().length,ex=S.dues.filter(z=>!z.x&&z.t=='exam').sort((a,b)=>a.d.localeCompare(b.d))[0],subs=[...new Set(S.classes.map(c=>c.n))];
 return `<div class="card"><h2>${ic('sparkle')}Flashcards</h2><div class="g2"><div class="stat"><b>${due}</b><span>Due today</span></div><div class="stat"><b>${S.cards.length}</b><span>Total cards</span></div></div>
@@ -4017,10 +4025,24 @@ requestAnimationFrame(draw)})();
 :root:root:root:root:root:root:root[data-pal=koi] #aglow::before,:root:root:root:root:root:root:root[data-pal=koi] #aglow::after{opacity:0!important;animation:none!important}
 </style>
 <script>
-(()=>{const c=document.getElementById('fish'),g=c.getContext('2d'),N=32,L=150;let last=0,key='',F=[];
-function load(){const a=document.getElementById('aglow'),k=document.documentElement.dataset.theme||'';if(!a||k===key&&F.length)return;
-const u=['::before','::after'].map(q=>(getComputedStyle(a,q).backgroundImage.match(/url\("?([^")]+)/)||[])[1]);if(!u[0]||!u[1])return;key=k;
-u.forEach((src,i)=>{const img=new Image();img.src=src;if(F[i])return F[i].img=img;
+(()=>{const c=document.getElementById('fish'),g=c.getContext('2d'),N=40,L=150;let last=0,key='',F=[];
+function art(i){const c=document.createElement('canvas');c.width=440;c.height=220;const x=c.getContext('2d');x.translate(0,110);
+const P=d=>new Path2D(d);
+const fin=d=>{const G=x.createRadialGradient(250,0,20,200,0,200);G.addColorStop(0,'rgba(255,250,244,.92)');G.addColorStop(1,'rgba(255,232,224,.6)');x.fillStyle=G;x.fill(P(d))};
+for(const m of [1,-1])fin(`M308 ${40*m}C300 ${74*m} 262 ${98*m} 226 ${90*m}C232 ${66*m} 254 ${50*m} 270 ${38*m}Z`);
+fin('M128 -10C96 -20 66 -76 14 -68C40 -40 44 -14 62 0C44 14 40 40 14 68C66 76 96 20 128 10Z');
+const body=P('M410 0C410 -36 378 -55 328 -54C262 -52 188 -30 112 -11L112 11C188 30 262 52 328 54C378 55 410 36 410 0Z');
+x.fillStyle='#fffaf3';x.fill(body);x.save();x.clip(body);
+const spot=(X,Y,w,h,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(X,Y,w,h,.15,0,7);x.fill()};
+if(i){spot(358,-4,30,27,'#f39a4a');spot(246,12,48,36,'#f39a4a');spot(168,-14,26,19,'#4a4650')}
+else{spot(366,0,27,25,'#e85a42');spot(250,-8,54,40,'#e85a42');spot(160,9,27,20,'#e85a42')}
+const S=x.createLinearGradient(0,-56,0,56);[[0,'rgba(120,70,60,.24)'],[.28,'rgba(120,70,60,0)'],[.45,'rgba(255,255,255,.38)'],[.68,'rgba(255,255,255,0)'],[1,'rgba(120,70,60,.24)']].forEach(a=>S.addColorStop(a[0],a[1]));
+x.fillStyle=S;x.fillRect(100,-60,320,120);x.restore();
+for(const m of [1,-1]){x.fillStyle='#2a2630';x.beginPath();x.arc(374,31*m,7,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(376.5,31*m-2.5,2.4,0,7);x.fill()}
+return c}
+function load(){const a=document.getElementById('aglow'),k=document.documentElement.dataset.theme||'';if(!a||F.length)return;
+key=k;
+[0,1].forEach(i=>{if(F[i])return;const img=art(i);
 const x=innerWidth*(i?.75:.35),y=innerHeight*(i?.7:.35),h=i?2.8:.3;
 F[i]={img,x,y,h,i,ph:i*2,trail:Array.from({length:L},(_,n)=>[x-Math.cos(h)*n*1.5,y-Math.sin(h)*n*1.5])}})}
 function swim(f,dt,t){
@@ -4032,10 +4054,10 @@ f.x+=Math.cos(f.h)*v*dt;f.y+=Math.sin(f.h)*v*dt;f.trail.unshift([f.x,f.y]);
 let len=0,n=1;for(;n<f.trail.length&&len<L+10;n++)len+=Math.hypot(f.trail[n][0]-f.trail[n-1][0],f.trail[n][1]-f.trail[n-1][1]);f.trail.length=n}
 function at(f,d){const T=f.trail;for(let n=1;n<T.length;n++){const dx=T[n-1][0]-T[n][0],dy=T[n-1][1]-T[n][1],l=Math.hypot(dx,dy);if(!l)continue;
 if(d<=l||n==T.length-1){const k=d/l;return[T[n-1][0]-dx*k,T[n-1][1]-dy*k,Math.atan2(dy,dx)]}d-=l}return[f.x,f.y,f.h]}
-function paint(f){const im=f.img;if(!im.complete||!im.width)return;const sw=im.width/N,dw=L/N,dh=L*im.height/im.width,P=[];
+function paint(f){const im=f.img;const sw=im.width/N,dw=L/N,dh=L*im.height/im.width,P=[];
 for(let n=0;n<=N;n++){const u=n/N,[x,y,a]=at(f,n*dw),o=(1.2+13*u*u)*Math.sin(f.ph-u*4.2);P.push([x-Math.sin(a)*o,y+Math.cos(a)*o])}
 for(let n=N-1;n>=0;n--){const [x1,y1]=P[n],[x0,y0]=P[n+1];g.save();g.translate((x0+x1)/2,(y0+y1)/2);g.rotate(Math.atan2(y1-y0,x1-x0));
-const l=Math.hypot(x1-x0,y1-y0);g.drawImage(im,im.width-(n+1)*sw,0,sw,im.height,-l/2-.6,-dh/2,l+1.2,dh);g.restore()}}
+const l=Math.hypot(x1-x0,y1-y0);g.drawImage(im,im.width-(n+1)*sw,0,sw,im.height,-l/2-.35,-dh/2,l+.7,dh);g.restore()}}
 function frame(ms){requestAnimationFrame(frame);if(document.documentElement.dataset.pal!='koi')return;load();
 const dt=Math.min(.05,(ms-last)/1000||0);last=ms;const k=Math.min(2,devicePixelRatio||1),W=Math.round(innerWidth*k),H=Math.round(innerHeight*k);
 if(c.width!=W||c.height!=H){c.width=W;c.height=H}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,innerWidth,innerHeight);
