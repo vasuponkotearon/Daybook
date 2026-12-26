@@ -3981,12 +3981,17 @@ applyTheme();render();})();
 (()=>{const c=document.getElementById('water'),g=c.getContext('webgl');if(!g)return;
 const sh=(t,src)=>{const x=g.createShader(t);g.shaderSource(x,src);g.compileShader(x);return x},pr=g.createProgram();
 g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
-g.attachShader(pr,sh(g.FRAGMENT_SHADER,`precision mediump float;uniform vec2 r;uniform float t,d;
+g.attachShader(pr,sh(g.FRAGMENT_SHADER,`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 r;uniform float t,d;
 float rnd(float n){return fract(sin(n*91.345)*47453.5453);}
 float drop(vec2 px,vec2 vp,float k){float cy=t*2.6/(4.5+rnd(k)*2.)+rnd(k+7.),ph=fract(cy),n=floor(cy)*13.+k*3.1;
 vec2 c=vec2(.08+.84*rnd(n),.08+.84*rnd(n+1.7))*vp;
 float x=length((px-c)*vec2(1.,1.15))-ph*(70.+50.*rnd(n+2.)),f=(1.-ph)*(1.-ph)*smoothstep(0.,.08,ph);
-return f*(exp(-x*x/5.)+.5*exp(-(x+15.)*(x+15.)/5.)+.25*exp(-(x+29.)*(x+29.)/5.));}
+return f*(exp(-x*x/9.)+.55*exp(-(x+15.)*(x+15.)/9.)+.3*exp(-(x+29.)*(x+29.)/9.));}
 void main(){vec2 q=gl_FragCoord.xy/r.x,p=q*5.;
 p+=.75*vec2(sin(p.y*.9+t*1.15),cos(p.x*.8-t*.95));p+=.45*vec2(sin(p.y*1.7-t*1.4+p.x*.4),cos(p.x*1.9+t*1.25));p+=vec2(t*.22,t*.45);
 float w=sin(p.x*1.6+sin(p.y*1.3+t*.8))+sin(p.y*1.9-t*.7+sin(p.x*1.1));
@@ -4003,8 +4008,10 @@ vec3 gl=(vec3(1.,.95,.78)*g1+vec3(.35,.85,.85)*g2+vec3(.62,.6,1.)*g3)*d;
 float n=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
 vec4 o=vec4(col*a+gl+n,a+(g1+g2+g3)*d*.8);
 float rp=0.;vec2 px=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y)*2.;
-for(int i=0;i<6;i++)rp+=drop(px,vp,float(i));
-float li=clamp(rp*mix(.45,.2,d),0.,.45);
+for(int i=0;i<3;i++)rp+=drop(px,vp,float(i));
+float sd=clamp(rp*mix(.14,.07,d),0.,.13);
+o=o*(1.-sd)+vec4(vec3(.25,.62,.66)*sd,sd);
+float li=clamp(rp*mix(.55,.27,d),0.,.48);
 o=o*(1.-li)+vec4(mix(vec3(1.),vec3(.7,.93,.96),d)*li,li);
 gl_FragColor=o;}`));
 g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))return;g.useProgram(pr);
