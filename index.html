@@ -4010,5 +4010,38 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches||(typeof S!='u
 g.uniform2f(ur,w,v);g.uniform1f(ut,still?0:ms/2600);g.uniform1f(ud,h.dataset.theme=='dark'?1:0);g.drawArrays(g.TRIANGLES,0,3)}
 requestAnimationFrame(draw)})();
 </script>
+<canvas id="fish" aria-hidden="true"></canvas>
+<style>
+#fish{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.9}
+[data-pal=koi] #fish{display:block}
+:root:root:root:root:root:root:root[data-pal=koi] #aglow::before,:root:root:root:root:root:root:root[data-pal=koi] #aglow::after{opacity:0!important;animation:none!important}
+</style>
+<script>
+(()=>{const c=document.getElementById('fish'),g=c.getContext('2d'),N=32,L=150;let last=0,key='',F=[];
+function load(){const a=document.getElementById('aglow'),k=document.documentElement.dataset.theme||'';if(!a||k===key&&F.length)return;
+const u=['::before','::after'].map(q=>(getComputedStyle(a,q).backgroundImage.match(/url\("?([^")]+)/)||[])[1]);if(!u[0]||!u[1])return;key=k;
+u.forEach((src,i)=>{const img=new Image();img.src=src;if(F[i])return F[i].img=img;
+const x=innerWidth*(i?.75:.35),y=innerHeight*(i?.7:.35),h=i?2.8:.3;
+F[i]={img,x,y,h,i,ph:i*2,trail:Array.from({length:L},(_,n)=>[x-Math.cos(h)*n*1.5,y-Math.sin(h)*n*1.5])}})}
+function swim(f,dt,t){
+let turn=.32*Math.sin(t*.23+f.i*3)+.2*Math.sin(t*.61+f.i);
+const m=90,W=innerWidth,H=innerHeight;
+if(f.x<m||f.x>W-m||f.y<m||f.y>H-m){let d=Math.atan2(H/2-f.y,W/2-f.x)-f.h;d=Math.atan2(Math.sin(d),Math.cos(d));turn+=d*.7}
+f.h+=turn*dt;const beat=Math.sin(t*.45+f.i*2),v=34+14*beat;f.ph+=dt*(4.2+1.6*beat);
+f.x+=Math.cos(f.h)*v*dt;f.y+=Math.sin(f.h)*v*dt;f.trail.unshift([f.x,f.y]);
+let len=0,n=1;for(;n<f.trail.length&&len<L+10;n++)len+=Math.hypot(f.trail[n][0]-f.trail[n-1][0],f.trail[n][1]-f.trail[n-1][1]);f.trail.length=n}
+function at(f,d){const T=f.trail;for(let n=1;n<T.length;n++){const dx=T[n-1][0]-T[n][0],dy=T[n-1][1]-T[n][1],l=Math.hypot(dx,dy);if(!l)continue;
+if(d<=l||n==T.length-1){const k=d/l;return[T[n-1][0]-dx*k,T[n-1][1]-dy*k,Math.atan2(dy,dx)]}d-=l}return[f.x,f.y,f.h]}
+function paint(f){const im=f.img;if(!im.complete||!im.width)return;const sw=im.width/N,dw=L/N,dh=L*im.height/im.width,P=[];
+for(let n=0;n<=N;n++){const u=n/N,[x,y,a]=at(f,n*dw),o=(1.2+13*u*u)*Math.sin(f.ph-u*4.2);P.push([x-Math.sin(a)*o,y+Math.cos(a)*o])}
+for(let n=N-1;n>=0;n--){const [x1,y1]=P[n],[x0,y0]=P[n+1];g.save();g.translate((x0+x1)/2,(y0+y1)/2);g.rotate(Math.atan2(y1-y0,x1-x0));
+const l=Math.hypot(x1-x0,y1-y0);g.drawImage(im,im.width-(n+1)*sw,0,sw,im.height,-l/2-.6,-dh/2,l+1.2,dh);g.restore()}}
+function frame(ms){requestAnimationFrame(frame);if(document.documentElement.dataset.pal!='koi')return;load();
+const dt=Math.min(.05,(ms-last)/1000||0);last=ms;const k=Math.min(2,devicePixelRatio||1),W=Math.round(innerWidth*k),H=Math.round(innerHeight*k);
+if(c.width!=W||c.height!=H){c.width=W;c.height=H}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,innerWidth,innerHeight);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches||(typeof S!='undefined'&&S.fxo=='off');
+F.forEach(f=>{if(!still)swim(f,dt,ms/1000);paint(f)})}
+requestAnimationFrame(frame)})();
+</script>
 </body>
 </html>
