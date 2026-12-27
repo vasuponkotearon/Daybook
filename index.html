@@ -4126,17 +4126,21 @@ applyTheme();render();
 :root[data-scn][data-scn] #v .card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:color-mix(in srgb,var(--paper) 74%,transparent)!important}
 /* clownfish for Deep sea, with or without the scene */
 #nemo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-#nemo i{position:absolute;left:0;translate:var(--x) 0}
-#nemo i b,#nemo i svg{display:block}
+#nemo i{position:absolute;left:0;top:0;will-change:transform}
+#nemo i b,#nemo i svg{display:block;position:relative;overflow:visible}
+#nemo i b::before{content:'';position:absolute;inset:-18%;background:radial-gradient(closest-side,rgba(200,240,255,.32),rgba(200,240,255,0))}
 #nemo .tail{transform-box:fill-box;transform-origin:100% 50%}
-:root[data-pal=beach] #v .card{background-color:color-mix(in srgb,var(--paper) 62%,transparent)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#nemo .veil{transform-box:fill-box;transform-origin:100% 50%}
+#nemo .wings{transform-box:fill-box;transform-origin:50% 50%}
 @media(prefers-reduced-motion:no-preference){
-#nemo i{animation:nm var(--t) var(--d) linear infinite}
-#nemo i b{animation:nm-bob 2.6s var(--d) ease-in-out infinite alternate}
-#nemo .tail{animation:nm-tail .28s ease-in-out infinite alternate}}
-@keyframes nm{0%{translate:-90px 0;scale:1 1}48%{translate:calc(100vw + 20px) 0;scale:1 1}50%{translate:calc(100vw + 20px) 0;scale:-1 1}98%{translate:-90px 0;scale:-1 1}100%{translate:-90px 0;scale:1 1}}
-@keyframes nm-bob{from{transform:translateY(-14px) rotate(-5deg)}to{transform:translateY(14px) rotate(5deg)}}
-@keyframes nm-tail{from{transform:scaleX(1) rotate(-9deg)}to{transform:scaleX(.65) rotate(9deg)}}
+#nemo .tail{animation:nm-tail 1.1s cubic-bezier(.45,0,.55,1) infinite alternate}
+#nemo .veil{animation:nm-veil 1.7s cubic-bezier(.45,0,.55,1) infinite alternate}
+#nemo .wings{animation:nm-wing 2.4s cubic-bezier(.45,0,.55,1) infinite alternate}}
+@keyframes nm-tail{from{transform:rotate(-7deg) scaleX(1)}to{transform:rotate(7deg) scaleX(.82)}}
+@keyframes nm-veil{from{transform:rotate(8deg) scaleX(.85)}to{transform:rotate(-8deg) scaleX(1.05)}}
+@keyframes nm-wing{from{transform:scaleY(1)}to{transform:scaleY(.66)}}
+
+
 #scn>svg{position:absolute;inset:0}
 #scn .h{position:absolute;left:0;translate:var(--x0,30vw) 0;will-change:transform}
 #scn .h svg{display:block;width:100%;height:auto}
@@ -4156,6 +4160,7 @@ applyTheme();render();
 :root[data-scn] #v>.bt{width:max-content;margin-left:auto;margin-right:auto;padding:3px 14px;border-radius:999px;background:var(--paper);color:var(--ink);opacity:1}
 /* title and date keep a soft halo where leaves or awnings sit behind them */
 :root[data-scn] :is(header,.top) :is(h1,p,div:not(.btn)),:root[data-scn] h1,:root[data-scn] h1+*{text-shadow:0 0 4px var(--paper),0 0 8px var(--paper),0 0 12px var(--paper)}
+#scn,#nemo{bottom:auto!important;height:var(--scnh,100%)}
 </style>
 <div id="scn" aria-hidden="true"></div>
 <script>
@@ -4178,7 +4183,7 @@ const jelly=(c,s)=>`<g transform="scale(${s})">${glow(c,46)}${P('M-20 4C-20-28 2
 const school=(y,c,t,d)=>at(0,y,an('go',n(5,i=>at(-i*25,(i%2)*13+i*3,fish(c,.6))),t,d));
 const M={
 beach:()=>at(W*.83,H*.22,an('bob',jelly('#d49bff',1),9))+at(W*.2,H*.55,an('bob',jelly('#6fe8ff',.7),11,3))+at(W*.72,H*.68,an('bob',jelly('#ff9fd0',.5),10,5))+rise(7,bubble)+twink(10,'#6ff5e0',.95),
-shallow:()=>school(H*.55,'#3fa7d6',40,20)+rise(7,bubble,20),
+shallow:()=>rise(7,bubble,20),
 forest:()=>fly(14,'#d8ff70'),
 bee:()=>fly(9,'#ffd45e'),
 blossom:()=>fall(7,i=>P('M0-8C7-5 7 4 0 8C-7 4-7-5 0-8Z',i%2?'#ffc0da':'#ffe0ec')),
@@ -4237,27 +4242,75 @@ function train(dk,px){
  const head=dk?`<ellipse cx="640" cy="1448" rx="46" ry="12" fill="#fff2b0" opacity=".3"/>`:'';
  return `<g transform="translate(${ox} ${oy}) scale(${s})"><g class="train">${car(0)+car(152)+car(304)+car(456,1)+head}</g></g>`;
 }
-const clown=w=>`<svg width="${w}" viewBox="0 0 80 62"><g class="tail"><path d="M22 32C12 16 2 17 4 27Q6 32 4 37C2 47 12 48 22 32Z" fill="#ff8c2e" stroke="#7a3410" stroke-width="2"/></g><path d="M32 12Q38 0 52 4Q57 7 56 11M36 51Q40 60 50 55" fill="#ffa040" stroke="#7a3410" stroke-width="2"/><clipPath id="nb${w}"><ellipse cx="46" cy="31" rx="29" ry="24"/></clipPath><g clip-path="url(#nb${w})"><rect width="80" height="62" fill="#ff8c2e"/><path d="M45 0Q34 31 45 62H54Q43 31 54 0ZM22 0Q28 31 22 62H29Q35 31 29 0Z" fill="#fff" stroke="#7a3410" stroke-width="1.6"/><ellipse cx="48" cy="50" rx="24" ry="9" fill="#ffd9a0" opacity=".55"/></g><ellipse cx="46" cy="31" rx="29" ry="24" fill="none" stroke="#7a3410" stroke-width="2"/><ellipse cx="63" cy="26" rx="8" ry="9" fill="#fff" stroke="#7a3410" stroke-width="1.2"/><circle cx="64.5" cy="27" r="6" fill="#2a1a2e"/><circle cx="66.5" cy="24" r="2.4" fill="#fff"/><circle cx="62.5" cy="30" r="1.1" fill="#fff"/><ellipse cx="62" cy="40" rx="5" ry="3" fill="#ff5c7a" opacity=".65"/><path d="M68 37q3 4 6 0" fill="none" stroke="#7a3410" stroke-width="1.8" stroke-linecap="round"/><path d="M43 34Q32 40 37 47Q47 46 48 36Z" fill="#ffb060" stroke="#7a3410" stroke-width="1.6"/></svg>`;
+/* slender fish with gradient bodies and long sheer fins */
+const grad=(id,a,b,c)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+const sheer=(id,a,b)=>`<linearGradient id="${id}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${a}" stop-opacity=".95"/><stop offset="1" stop-color="${b}" stop-opacity=".25"/></linearGradient>`;
+const veil=(d,id,d2)=>`<path class="veil" d="${d}" fill="url(#${id})" opacity=".55"/>`;
+const scales=(id,clip)=>`<pattern id="${id}" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M0 0q4 3 0 6M3.500-3q4 3 0 6M3.500 3q4 3 0 6" fill="none" stroke="#fff" stroke-width=".55" opacity=".45"/></pattern>`;
+const iris=(id,a,b)=>`<radialGradient id="${id}" cx=".62" cy=".28" r=".7"><stop offset="0" stop-color="${a}" stop-opacity=".75"/><stop offset=".55" stop-color="${b}" stop-opacity=".25"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
+const pearls=l=>l.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".8"/>`).join('');
+const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+.5}" cy="${y}" r="${r*.66}" fill="#141a33"/><circle cx="${x+1.3}" cy="${y-.9}" r="${r*.25}" fill="#fff"/>`;
+const rays=(d,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width=".7" stroke-linecap="round" opacity=".7"/>`;
+const shine=d=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`;
+const clown=w=>`<svg width="${w}" viewBox="0 0 110 70"><defs>${grad('cb','#ffb04a','#ff6a1f','#e8481a')+sheer('cf','#ff7a26','#ffd9a0')+scales('cs')+iris('ci','#fff3c0','#ff9fd0')}</defs><g class="tail">${veil('M36 35C22 10 6 2 -6 6Q10 22 2 35Q10 48 -6 66C10 70 26 58 36 35Z','cf')}<path d="M36 35C24 16 12 10 3 14Q14 28 11 35Q14 44 3 57C14 60 26 52 36 35Z" fill="url(#cf)"/>${rays('M34 34Q20 24 7 17M34 36Q22 37 13 35M34 37Q21 48 8 55','#fff')}</g><path d="M42 21C50 4 68 3 82 16Q64 14 56 24ZM46 49C46 62 58 68 70 63Q60 58 64 48Z" fill="url(#cf)"/><clipPath id="cc"><path id="cp" d="M30 35C40 14 82 12 102 35C86 56 46 58 30 35Z"/></clipPath><g clip-path="url(#cc)"><rect width="110" height="70" fill="url(#cb)"/><path d="M82 8Q74 35 82 60H89Q83 35 89 8ZM57 8Q68 35 56 60H64Q77 35 65 8ZM36 14Q43 35 36 56H41Q48 35 41 14Z" fill="#fff" stroke="#3a1608" stroke-width="1"/><rect width="110" height="70" fill="url(#cs)"/><rect width="110" height="70" fill="url(#ci)"/></g>${shine('M46 24Q66 15 86 24')+pearls([[50,19,1],[57,17,.7],[94,26,.8]])}<path d="M66 39Q50 40 50 52Q64 52 71 42Z" fill="url(#cf)"/>${eye(92,31,4.4)}</svg>`;
+const angel=w=>`<svg width="${w}" viewBox="0 0 110 104"><defs>${grad('ab','#f4f6ff','#cfd8ff','#a9a6ee')+sheer('af','#b9a8ff','#8fe8ff')+scales('as')+iris('ai','#ffe0f4','#8fe8ff')}</defs><g class="tail">${veil('M36 52C20 32 8 24 -8 16Q10 50 -8 88C8 84 24 72 36 52Z','af')}<path d="M36 52C24 38 12 34 2 30Q14 50 2 74C14 70 26 64 36 52Z" fill="url(#af)"/>${rays('M34 51Q20 42 6 33M34 52H12M34 53Q20 62 6 72','#fff')}</g><path d="M46 36C38 18 24 6 8 2C44 0 68 14 78 40ZM46 68C38 86 24 98 8 102C44 104 68 90 78 64Z" fill="url(#af)"/>${rays('M54 30Q40 12 14 4M62 28Q52 12 32 5M54 74Q40 92 14 100M62 76Q52 92 32 99','#fff')}<path d="M32 52C44 24 76 22 102 52C76 82 44 80 32 52Z" fill="url(#ab)"/><path d="M32 52C44 24 76 22 102 52C76 82 44 80 32 52Z" fill="url(#as)"/><path d="M32 52C44 24 76 22 102 52C76 82 44 80 32 52Z" fill="url(#ai)"/>${pearls([[55,34,1],[66,31,.8],[84,39,1.1]])}<path d="M62 33Q56 52 62 71M76 36Q72 52 76 68M48 42Q45 52 48 62" fill="none" stroke="#5a58b0" stroke-width="3.4" stroke-linecap="round" opacity=".6"/>${shine('M50 40Q68 29 88 42')}<path d="M70 62Q62 84 46 92" fill="none" stroke="#e8ecff" stroke-width="1.6" stroke-linecap="round"/>${eye(90,47,4.4)}</svg>`;
+const betta=w=>`<svg width="${w}" viewBox="0 0 120 84"><defs>${grad('bb','#7fd0ff','#4a6ae8','#4a2aa8')+sheer('bf','#6a58e8','#ff8fd0')+scales('bs')+iris('bi','#c8fff4','#ff8fd0')}</defs><g class="tail">${veil('M50 42C38 6 14-8 -10 2Q10 18 -4 30Q12 40 -8 50Q10 62 -4 74Q6 86 -2 92C24 92 44 72 50 42Z','bf')}<path d="M50 42C40 14 22 2 3 10Q14 20 6 28Q16 36 4 44Q16 52 7 62Q18 68 10 78C28 80 44 68 50 42Z" fill="url(#bf)"/>${rays('M48 40Q30 18 8 13M48 41Q28 30 11 29M48 43H10M48 45Q30 56 12 61M48 46Q34 68 15 75','#ffd8f4')}</g><path d="M54 32C54 12 72 4 90 14Q84 20 88 32ZM52 52C50 72 68 84 86 74Q80 66 84 52Z" fill="url(#bf)"/><path d="M44 42C54 26 92 22 112 42C96 60 58 60 44 42Z" fill="url(#bb)"/><path d="M44 42C54 26 92 22 112 42C96 60 58 60 44 42Z" fill="url(#bs)"/><path d="M44 42C54 26 92 22 112 42C96 60 58 60 44 42Z" fill="url(#bi)"/>${shine('M62 34Q80 28 98 36')+pearls([[68,33,.9],[76,31,.7],[105,37,.8]])}<path d="M80 46Q66 54 66 66Q80 62 86 49Z" fill="url(#bf)"/>${eye(100,39,4)}</svg>`;
+const ray=w=>`<svg width="${w}" viewBox="0 0 160 110"><defs>${grad('rb','#7f9ff0','#3c54a8','#1e2a5c')+iris('ri','#c8fff8','#c9a8ff')}</defs><path class="tail" d="M50 55C34 52 22 60 2 54" fill="none" stroke="#34498f" stroke-width="2.6" stroke-linecap="round"/><g class="wings"><path d="M46 55C62 46 70 26 66 3C92 14 108 36 146 48Q158 55 146 62C108 74 92 96 66 107C70 84 62 64 46 55Z" fill="url(#rb)"/><path d="M46 55C62 46 70 26 66 3C92 14 108 36 146 48Q158 55 146 62C108 74 92 96 66 107C70 84 62 64 46 55Z" fill="url(#ri)"/><path d="M68 6C92 17 108 37 146 49" fill="none" stroke="#bfe4ff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>${[[76,30,2.2],[86,40,1.6],[72,45,1.4],[96,44,2],[108,50,1.4],[80,55,2],[94,58,1.3],[76,72,2.2],[88,78,1.5],[98,66,1.8],[72,88,1.3],[84,22,1.2],[115,58,1.7],[66,62,1.5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#eaf6ff" opacity=".9"/><circle cx="${x}" cy="${y}" r="${r*2.4}" fill="#bfeaff" opacity=".18"/>`).join('')}</g><path d="M76 55Q104 49 138 55Q104 61 76 55Z" fill="#8fa8f0" opacity=".35"/>${eye(138,48,3)+eye(138,62,3)}</svg>`;
 function nemo(){
  let e=document.getElementById('nemo');
- if(document.documentElement.dataset.pal!='beach'){if(e)e.remove();return}
+ if(document.documentElement.dataset.pal!='beach'||typeof S=='undefined'||S.bgs!='on'){if(e)e.remove();return}
  if(e)return;
  e=document.createElement('div');e.id='nemo';e.setAttribute('aria-hidden','true');
- e.innerHTML=[[60,13,17,3,'55vw'],[44,37,23,15,'12vw'],[36,63,14,6,'70vw'],[54,82,20,13,'30vw']].map(([w,top,t,d,x])=>`<i style="top:${top}%;--t:${t}s;--d:-${d}s;--x:${x}"><b>${clown(w)}</b></i>`).join('');
+ const kinds=[[ray,128,20],[clown,70,34],[angel,66,26],[betta,78,22]];
+ e.innerHTML=kinds.map(([f,w])=>`<i><b>${f(w)}</b></i>`).join('');
  document.body.appendChild(e);
+ const rnd=(a,b)=>a+Math.random()*(b-a),H0=()=>lockH||innerHeight;
+ const fs=[...e.children].map((el,i)=>{const [,w,sp]=kinds[i],x=rnd(.1,.8)*innerWidth,y=(.1+i*.23)*H0();return{el,w,sp,x,y,vx:(i%2?1:-1)*sp,vy:0,face:i%2?1:-1,dir:i%2?1:-1,tilt:0,tx:x,ty:y,until:0,pace:1}});
+ const put=f=>{f.el.style.transform=`translate3d(${f.x.toFixed(2)}px,${f.y.toFixed(2)}px,0) scaleX(${f.face.toFixed(3)}) rotate(${f.tilt.toFixed(2)}deg)`};
+ fs.forEach(put);
+ let last=0;
+ const step=t=>{
+  if(!e.isConnected)return;
+  requestAnimationFrame(step);
+  const dt=Math.min(.05,(t-(last||t))/1000);last=t;
+  if(calm())return;
+  const ease=k=>1-Math.exp(-dt*k),W0=innerWidth,H1=H0();
+  for(const f of fs){
+   /* hold one heading right across the screen; turn back only once fully out of sight */
+   if((f.dir>0&&f.x>W0+12)||(f.dir<0&&f.x<-f.w-12)){
+    f.dir=-f.dir;f.face=f.dir;f.pace=rnd(.75,1.25);f.vx=f.dir*f.sp*f.pace;f.vy=0;f.until=0;
+    f.y=f.ty=rnd(20,H1-110)}
+   if(t>f.until){ /* drift gently towards a new height */
+    f.ty=Math.max(20,Math.min(H1-90,f.y+rnd(-.22,.22)*H1));f.until=t+rnd(7000,14000)}
+   f.vx+=(f.dir*f.sp*f.pace-f.vx)*ease(.7);
+   const climb=Math.max(-f.sp*.4,Math.min(f.sp*.4,(f.ty-f.y)*.18));
+   f.vy+=(climb+Math.sin(t/1400+f.w)*4-f.vy)*ease(.9);
+   f.x+=f.vx*dt;f.y+=f.vy*dt;
+   const want=Math.max(-16,Math.min(16,Math.atan2(f.vy,Math.abs(f.vx)+8)*40));
+   f.tilt+=(want-f.tilt)*ease(2);
+   put(f)}
+ };
+ requestAnimationFrame(step);
+}
+/* keep the picture one fixed size: a toolbar or keyboard changing the window height must not rescale or shift it */
+let lockW=0,lockH=0;
+function lock(){
+ if(innerWidth!=lockW){lockW=innerWidth;lockH=0}
+ const p=document.createElement('div');p.style.cssText='position:fixed;top:0;height:100lvh;width:0;visibility:hidden';document.body.appendChild(p);
+ lockH=Math.max(lockH,innerHeight,p.offsetHeight);p.remove();
+ document.documentElement.style.setProperty('--scnh',lockH+'px');
 }
 function draw(){
- nemo();
+ lock();nemo();
  const r=document.documentElement,pal=r.dataset.pal,dk=r.dataset.theme=='dark',box=document.getElementById('scn');
  const base=pal=='beach'?(dk?'beach':'shallow'):dk?pal:pal+'_day';
  const name=(typeof S!='undefined'&&S.bgs!='on')||pal=='shallow'||!ART[base]?'':base;
  const want=name?name+':'+innerWidth:'';
  r.toggleAttribute('data-scn',!!name);
- /* ignore small height changes (mobile address bar, keyboard) */
- if(want==key&&(!name||Math.abs(innerHeight-H)<160))return;
+ if(want==key&&(!name||lockH==H))return;
  key=want;box.className=want?'on':'';
  if(!want){box.innerHTML='';box.style.backgroundImage='';return}
- W=innerWidth;H=innerHeight;
+ W=innerWidth;H=lockH;
  const py=pal=='city'?1:.55;
  box.style.backgroundPosition=`center ${py*100}%`;
  box.style.backgroundImage=(dk?"linear-gradient(rgba(6,4,18,.6),rgba(6,4,18,0) 150px),":"")+`url(${ART[name]})`;
