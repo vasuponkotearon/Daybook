@@ -4348,28 +4348,28 @@ function block(){
  else{
   b+=status()+(img?`<img class="fc-img" src="${img}" alt="Your food">`:'')+(busy?'<p class="mut" style="margin:0 0 10px">Looking at your food…</p>':'')+(err?`<p style="margin:0 0 10px;font-weight:700">${e(err)}</p>`:'')+(note?`<p style="margin:0 0 10px">${e(note)}</p>`:'');
   if(!busy){
-   b+=`<label class="btn l fc-b">${img?'New photo':'+ Add from photo'}<input type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer" onchange="fcPick(this.files[0])" aria-label="Food photo"></label>`;
+   b+=`<label class="btn l fc-b">Take photo<input type="file" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer" onchange="fcPick(this.files[0])" aria-label="Take food photo"></label><label class="btn l fc-b">Gallery<input type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer" onchange="fcPick(this.files[0])" aria-label="Food photo"></label>`;
    if(err&&img)b+='<button type="button" class="btn l fc-b" onclick="fcRun()">Try again</button>';
    if(added.length)b+='<button type="button" class="btn l fc-b" onclick="fcUndo()">Undo</button>';
    if(img)b+='<button type="button" class="btn l fc-b" onclick="fcClose()">Remove photo</button>';
   }
  }
  return b+'</div>'}
-const setCard=()=>`<div class="card" id="fck"><h2>${ic('bowl')}Photo calories (Gemini)</h2><p class="mut" style="margin:0 0 10px">Your key is saved on this device only and is not included in backups. Photos you analyse are sent to Google, and on the free plan Google may use them to improve its products.</p>${keyBox('fck2')}${status()}${getKey()?`<div class="row" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn" onclick="tab='food';render();scrollTo(0,0)">Go to Meals</button><button type="button" class="btn l" onclick="fcTest()">Test key</button><button type="button" class="btn l" onclick="fcDrop()">Remove key</button></div>`:''}</div>`;
+const setCard=()=>`<div class="card" id="fck"><h2>${ic('bowl')}Photo calories (Gemini)</h2><p class="mut" style="margin:0 0 10px">Your key is saved on this device only and is not included in backups. Photos you analyse are sent to Google, and on the free plan Google may use them to improve its products.</p>${keyBox('fck2')}${status()}${getKey()?`<div class="row" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn" onclick="tab='food';render();scrollTo(0,0)">Go to Meals</button><button type="button" class="btn l" onclick="fcDrop()">Remove key</button></div>`:''}</div>`;
 window.fcSave=id=>{const v=document.getElementById(id).value.trim();if(!v){kmsg='Paste the key into the box first.';return render()}
  mem=v;let ok=true;try{localStorage.setItem(KK,v)}catch(x){ok=false}
  fcTest(ok?'':' This browser cannot keep it after you close the app.')};
 window.fcDrop=()=>{mem='';kmsg='';try{localStorage.removeItem(KK)}catch(x){}render()};
 window.fcTest=async(extra='')=>{testing=true;kmsg='';redraw();
  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':getKey()}});
-  if(r.ok)kmsg='✓ The key works.'+extra;
+  if(r.ok)kmsg=extra.trim();
   else if([400,401,403].includes(r.status)){kmsg='✗ Google did not accept this key. Copy it again and save.';mem='';try{localStorage.removeItem(KK)}catch(x){}}
   else kmsg='Google answered with error '+r.status+'. Try again later.'}
  catch(x){kmsg='✗ Could not reach Google. Check your internet, or open this file in Chrome or Safari.'}
  testing=false;redraw()};
 window.fcUndo=()=>{const t=D(today);t.meals=t.meals.filter(m=>!added.includes(m.id));added=[];img='';note='Removed.';up()};
 window.fcClose=()=>{img='';err='';note='';kmsg='';added=[];render()};
-window.fcKcal=(i,v)=>{const m=D(today).meals[i];m.k=Math.max(0,Math.round(+v||0))||'';up()};
+window.fcKcal=(i,v)=>{const m=D(today).meals[i];m.k=Math.max(0,Math.round(+v||0))||'';edit=null;up()};
 window.fcPick=f=>{if(!f)return;const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);img=c.toDataURL('image/jpeg',.82);fcRun()};
  im.onerror=()=>{URL.revokeObjectURL(u);err='That image could not be opened. Try a JPG or PNG.';redraw()};im.src=u};
@@ -4383,15 +4383,20 @@ window.fcRun=async()=>{if(busy||!img)return;busy=true;err='';note='';kmsg='';add
   if(!r.ok)throw r.status==429?'The free limit is used up for now. Try again later.':[400,401,403].includes(r.status)?'Google did not accept the request. Check your API key in Settings.':'Google could not answer (error '+r.status+'). Try again later.';
   const j=await r.json(),txt=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join(''),d=JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim());
   const L=(d.items||[]).map(x=>({n:String(x.name||''),k:Math.max(0,Math.round(+x.kcal||0))})).filter(x=>x.n);
-  if(L.length){const t=D(today),meal=guess();L.forEach(x=>{const id=uid();added.push(id);t.meals.push({id,t:meal,n:x.n,k:x.k||'',photo:1})});note='✓ Added to '+meal+'. Calories are a rough estimate — tap a number below to change it.';save()}else err='No food found in this photo.';
+  if(L.length){const t=D(today),meal=guess();L.forEach(x=>{const id=uid();added.push(id);t.meals.push({id,t:meal,n:x.n,k:x.k||'',photo:1})});note='✓ Added to '+meal+'. Calories are a rough estimate — tap a menu name to change it.';save()}else err='No food found in this photo.';
  }catch(x){err=typeof x=='string'?x:x instanceof SyntaxError?'The answer could not be read. Try again.':'Could not connect to Google. Check your internet.'}
  busy=false;redraw()};
+let edit=null;window.fcEdit=i=>{const m=D(today).meals[i];if(!m)return;edit=edit===m?null:m;render();const b=document.getElementById('fcedit');if(b){b.focus();b.select()}};
 const f0=V.food;V.food=function(){
  let h=f0.apply(V,arguments);const a=h.indexOf('<form class="f" onsubmit="addM(event)">');
  h=h.slice(0,a)+block()+h.slice(a);
- /* photo entries get an editable calorie box */
- D(today).meals.forEach((m,i)=>{if(!m.photo)return;const del=`<button class="x" onclick="D(today).meals.splice(${i},1);up()"`,p=h.indexOf(del),b=`<b>${m.k} kcal</b>`,box=`<input type="number" inputmode="numeric" value="${m.k}" onchange="fcKcal(${i},this.value)" aria-label="Calories" style="width:82px;margin:0;flex:none">`;
-  if(p<0)return;const q=m.k?h.lastIndexOf(b,p):-1;h=q>=0?h.slice(0,q)+box+h.slice(q+b.length):h.slice(0,p)+box+h.slice(p)});
+ /* tap a menu name to edit its calories */
+ D(today).meals.forEach((m,i)=>{const p=h.indexOf(`<button class="x" onclick="D(today).meals.splice(${i},1);up()"`);if(p<0)return;
+  const st=h.lastIndexOf('<div class="li">',p);let row=h.slice(st,p);
+  row=row.replace('<div class="t">',`<div class="t" role="button" tabindex="0" style="cursor:pointer" onclick="fcEdit(${i})" onkeydown="if(event.key=='Enter')fcEdit(${i})">`);
+  if(edit===m){const box=`<input id="fcedit" type="number" inputmode="numeric" value="${m.k||''}" placeholder="kcal" onchange="fcKcal(${i},this.value)" onkeydown="if(event.key=='Enter'){if(this.value!=this.defaultValue)this.blur();else fcEdit(${i})}" aria-label="Calories" style="width:92px;margin:0;flex:none">`,old=m.k?`<b>${m.k} kcal</b>`:'';
+   row=old?row.replace(old,()=>box):row+box}
+  h=h.slice(0,st)+row+h.slice(p)});
  return h};
 const s0=V.settings;V.settings=function(){return s0.apply(V,arguments)+setCard()};
 render();
