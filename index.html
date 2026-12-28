@@ -4324,5 +4324,133 @@ window.HAS_SCENE=()=>{const p=document.documentElement.dataset.pal;return p=='be
 applyTheme();render();
 })();
 </script>
+<style>
+.fc-img{display:block;max-width:100%;max-height:140px;border-radius:12px;margin:0 0 10px}
+.fc-b{display:inline-block;position:relative;margin:0 8px 8px 0;padding:6px 14px!important;font-size:13px!important;min-height:0!important}
+.fc-row{display:flex;gap:8px;margin-bottom:8px}.fc-row input{margin:0!important;min-width:0}
+.fc-row input:first-child{flex:2 1 0}.fc-row input[type=number]{flex:1 1 0}
+</style>
+<script>
+(()=>{
+const KK='daybook-gemini-key',MODELS=['gemini-3.5-flash','gemini-3.1-flash-lite','gemini-flash-latest'];
+/* the key stays outside S so it never ends up in a backup file */
+const key=()=>{try{return localStorage.getItem(KK)||''}catch(x){return''}};
+let img='',busy=false,err='',note='',added=[],mem='',kmsg='',testing=false;
+const getKey=()=>key()||mem;
+const guess=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h>=17&&h<22?'Dinner':'Snack'};
+const redraw=()=>{if(tab=='food'||tab=='settings')render()};
+/* buttons, not <form>: some file viewers silently block form submits */
+const keyBox=id=>getKey()?`<p style="margin:0 0 10px">✓ Key saved (ends in ${e(getKey().slice(-4))}).</p>`:`<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your Gemini API key" aria-label="Gemini API key" style="flex:1 1 180px;margin:0"><button type="button" class="btn" onclick="fcSave('${id}')">Save key</button></div>`;
+const status=()=>(testing?'<p class="mut" style="margin:0 0 10px">Checking the key with Google…</p>':'')+(kmsg?`<p style="margin:0 0 10px;font-weight:700">${e(kmsg)}</p>`:'');
+function block(){
+ let b='<div style="margin:0 0 14px;padding-bottom:12px;border-bottom:1px dashed var(--line)">';
+ if(!getKey())b+=`<p class="mut" style="margin:0 0 8px">To count calories from a photo, paste your free key from aistudio.google.com/apikey.</p>${keyBox('fck1')}${status()}`;
+ else{
+  b+=status()+(img?`<img class="fc-img" src="${img}" alt="Your food">`:'')+(busy?'<p class="mut" style="margin:0 0 10px">Looking at your food…</p>':'')+(err?`<p style="margin:0 0 10px;font-weight:700">${e(err)}</p>`:'')+(note?`<p style="margin:0 0 10px">${e(note)}</p>`:'');
+  if(!busy){
+   b+=`<label class="btn l fc-b">${img?'New photo':'+ Add from photo'}<input type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer" onchange="fcPick(this.files[0])" aria-label="Food photo"></label>`;
+   if(err&&img)b+='<button type="button" class="btn l fc-b" onclick="fcRun()">Try again</button>';
+   if(added.length)b+='<button type="button" class="btn l fc-b" onclick="fcUndo()">Undo</button>';
+   if(img)b+='<button type="button" class="btn l fc-b" onclick="fcClose()">Remove photo</button>';
+  }
+ }
+ return b+'</div>'}
+const setCard=()=>`<div class="card" id="fck"><h2>${ic('bowl')}Photo calories (Gemini)</h2><p class="mut" style="margin:0 0 10px">Your key is saved on this device only and is not included in backups. Photos you analyse are sent to Google, and on the free plan Google may use them to improve its products.</p>${keyBox('fck2')}${status()}${getKey()?`<div class="row" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn" onclick="tab='food';render();scrollTo(0,0)">Go to Meals</button><button type="button" class="btn l" onclick="fcTest()">Test key</button><button type="button" class="btn l" onclick="fcDrop()">Remove key</button></div>`:''}</div>`;
+window.fcSave=id=>{const v=document.getElementById(id).value.trim();if(!v){kmsg='Paste the key into the box first.';return render()}
+ mem=v;let ok=true;try{localStorage.setItem(KK,v)}catch(x){ok=false}
+ fcTest(ok?'':' This browser cannot keep it after you close the app.')};
+window.fcDrop=()=>{mem='';kmsg='';try{localStorage.removeItem(KK)}catch(x){}render()};
+window.fcTest=async(extra='')=>{testing=true;kmsg='';redraw();
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':getKey()}});
+  if(r.ok)kmsg='✓ The key works.'+extra;
+  else if([400,401,403].includes(r.status)){kmsg='✗ Google did not accept this key. Copy it again and save.';mem='';try{localStorage.removeItem(KK)}catch(x){}}
+  else kmsg='Google answered with error '+r.status+'. Try again later.'}
+ catch(x){kmsg='✗ Could not reach Google. Check your internet, or open this file in Chrome or Safari.'}
+ testing=false;redraw()};
+window.fcUndo=()=>{const t=D(today);t.meals=t.meals.filter(m=>!added.includes(m.id));added=[];img='';note='Removed.';up()};
+window.fcClose=()=>{img='';err='';note='';kmsg='';added=[];render()};
+window.fcKcal=(i,v)=>{const m=D(today).meals[i];m.k=Math.max(0,Math.round(+v||0))||'';up()};
+window.fcPick=f=>{if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);img=c.toDataURL('image/jpeg',.82);fcRun()};
+ im.onerror=()=>{URL.revokeObjectURL(u);err='That image could not be opened. Try a JPG or PNG.';redraw()};im.src=u};
+window.fcRun=async()=>{if(busy||!img)return;busy=true;err='';note='';kmsg='';added=[];redraw();
+ const body=JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}},{text:'List the food and drink in this photo. For each, estimate calories (kcal) for the portion shown. Write each name in Thai. Reply only with JSON: {"items":[{"name":"...","kcal":0}]}. If there is no food, reply {"items":[]}.'}]}],generationConfig:{responseMimeType:'application/json'}});
+ try{
+  let r;
+  for(const m of MODELS){const a=new AbortController(),tm_=setTimeout(()=>a.abort(),45000);
+   try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':getKey()},body,signal:a.signal})}finally{clearTimeout(tm_)}
+   if(![404,429,500,503].includes(r.status))break}
+  if(!r.ok)throw r.status==429?'The free limit is used up for now. Try again later.':[400,401,403].includes(r.status)?'Google did not accept the request. Check your API key in Settings.':'Google could not answer (error '+r.status+'). Try again later.';
+  const j=await r.json(),txt=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join(''),d=JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim());
+  const L=(d.items||[]).map(x=>({n:String(x.name||''),k:Math.max(0,Math.round(+x.kcal||0))})).filter(x=>x.n);
+  if(L.length){const t=D(today),meal=guess();L.forEach(x=>{const id=uid();added.push(id);t.meals.push({id,t:meal,n:x.n,k:x.k||'',photo:1})});note='✓ Added to '+meal+'. Calories are a rough estimate — tap a number below to change it.';save()}else err='No food found in this photo.';
+ }catch(x){err=typeof x=='string'?x:x instanceof SyntaxError?'The answer could not be read. Try again.':'Could not connect to Google. Check your internet.'}
+ busy=false;redraw()};
+const f0=V.food;V.food=function(){
+ let h=f0.apply(V,arguments);const a=h.indexOf('<form class="f" onsubmit="addM(event)">');
+ h=h.slice(0,a)+block()+h.slice(a);
+ /* photo entries get an editable calorie box */
+ D(today).meals.forEach((m,i)=>{if(!m.photo)return;const del=`<button class="x" onclick="D(today).meals.splice(${i},1);up()"`,p=h.indexOf(del),b=`<b>${m.k} kcal</b>`,box=`<input type="number" inputmode="numeric" value="${m.k}" onchange="fcKcal(${i},this.value)" aria-label="Calories" style="width:82px;margin:0;flex:none">`;
+  if(p<0)return;const q=m.k?h.lastIndexOf(b,p):-1;h=q>=0?h.slice(0,q)+box+h.slice(q+b.length):h.slice(0,p)+box+h.slice(p)});
+ return h};
+const s0=V.settings;V.settings=function(){return s0.apply(V,arguments)+setCard()};
+render();
+})();
+</script>
+<style>
+.pc-cols{display:flex;align-items:flex-end;gap:3px;height:110px;margin:12px 0 4px}
+.pc-cols div{flex:1;min-width:0;background:var(--ink);border-radius:5px 5px 0 0}
+.pc-x{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+</style>
+<script>
+(()=>{
+/* Insights: calories eaten, from the Meals list (no targets, just what was logged) */
+const kcal=d=>(((S.days[d]||{}).meals)||[]).reduce((a,m)=>a+(+m.k||0),0);
+function calCard(){
+ const N=ip=='w'?7:30,days=[...Array(N)].map((_,i)=>addd(today,i-N+1)),v=days.map(kcal),lg=v.filter(x=>x>0),mx=Math.max(1,...v),sum=v.reduce((a,b)=>a+b,0),sd=d=>ld(d,{month:'short',day:'numeric'});
+ return `<div class="card"><h2>${ic('bowl')}Calories eaten</h2><div class="g2"><div class="stat"><b>${kcal(today)}</b><span>kcal today</span></div><div class="stat"><b>${lg.length?Math.round(sum/lg.length):'-'}</b><span>kcal per logged day</span></div></div>${lg.length?`<div class="pc-cols" role="img" aria-label="Calories per day for the last ${N} days">${v.map((x,i)=>`<div style="height:${x?Math.max(3,x/mx*100):0}%" title="${sd(days[i])}: ${x} kcal"></div>`).join('')}</div><div class="pc-x"><span>${sd(days[0])}</span><span>Highest ${mx} kcal</span><span>${sd(today)}</span></div>`:'<p class="mut" style="margin:10px 0 0">No calories logged in this period. Add meals in Health.</p>'}</div>`}
+const i0=V.insights;V.insights=function(){const h=i0.apply(V,arguments),a=h.indexOf('<div class="card"'),b=h.indexOf('<div class="card"',a+10);return b<0?h+calCard():h.slice(0,b)+calCard()+h.slice(b)};
+
+/* Customize every page from Settings */
+const PAGES=NAV.filter(n=>n[0]!='settings');
+let pg='home',open=false;
+window.pcOpen=()=>{open=!open;render()};
+const cfg=t=>((S.pc=S.pc||{})[t]=S.pc[t]||{order:[],hide:[]});
+const units=root=>[...root.querySelectorAll('.card')].filter(c=>!c.parentElement.closest('.card'));
+const title=c=>{let h=c.querySelector('h2');if(h){h=h.cloneNode(true);h.querySelectorAll('button,small,span,a,select,input').forEach(x=>x.remove())}let t=h?h.textContent.trim():'';
+ if(!t){if(c.querySelector('.moods'))return'Mood';if(c.querySelector('svg[aria-label$="habits done"]'))return'Today’s progress';const b=c.querySelector('.ch b,.row b,h3,b');t=b?b.textContent.trim():''}
+ if(new RegExp('^('+MN.join('|')+') \\d{4}').test(t))return'Calendar';
+ return t.split(':')[0].replace(/\s*\(.*\)$/,'').trim()};
+const named=list=>{const n={};return list.map((c,i)=>{let t=title(c)||'Section '+(i+1);n[t]=(n[t]||0)+1;return{c,k:n[t]>1?t+' '+n[t]:t}})};
+const sorted=(keys,order)=>{const known=order.filter(k=>keys.includes(k));keys.forEach((k,i)=>{if(!known.includes(k))known.splice(Math.min(i,known.length),0,k)});return known};
+function arrange(){
+ if(tab!='settings')open=false;
+ if(tab=='home'||tab=='settings'||!S.pc||!S.pc[tab])return;
+ const root=document.getElementById('v'),c=S.pc[tab],U=named(units(root)),rank=sorted(U.map(u=>u.k),c.order),groups=new Map();
+ U.forEach(u=>{const p=u.c.parentElement;(groups.get(p)||groups.set(p,[]).get(p)).push(u)});
+ groups.forEach(g=>{const marks=g.map(u=>{const m=document.createComment('');u.c.before(m);return m});
+  [...g].sort((a,b)=>rank.indexOf(a.k)-rank.indexOf(b.k)).forEach((u,i)=>marks[i].replaceWith(u.c))});
+ U.forEach(u=>u.c.style.display=c.hide.includes(u.k)?'none':'');
+}
+/* the list of sections is read from the page itself, built off screen */
+function sections(t){
+ if(t=='home')return hOrder().map(k=>({k,n:HN[k],off:S.hc.hide.includes(k)}));
+ const d=document.createElement('div');try{d.innerHTML=V[t]()}catch(x){return[]}
+ const c=(S.pc||{})[t]||{order:[],hide:[]};return sorted(named(units(d)).map(u=>u.k),c.order).map(k=>({k,n:k,off:c.hide.includes(k)}))}
+function panel(){
+ const head=`<button type="button" class="btn l" style="width:100%" aria-expanded="${open}" onclick="pcOpen()">${open?'▾':'▸'} Customize pages</button>`;
+ if(!open)return `<div class="card" id="pcard">${head}</div>`;
+ const L=sections(pg);
+ return `<div class="card" id="pcard">${head}<p class="mut" style="margin:12px 0 10px">Pick a page, then show, hide or move its sections.</p><select aria-label="Page" onchange="pcPage(this.value)" style="margin-bottom:8px">${PAGES.map(n=>`<option value="${n[0]}" ${n[0]==pg?'selected':''}>${n[2]}</option>`).join('')}</select>${L.map((x,i)=>`<div class="li"><button type="button" class="ck ${x.off?'':'on'}" onclick="pcTog(${i})" aria-label="Show ${e(x.n)}">${x.off?'':'✓'}</button><div class="t">${e(x.n)}</div><span class="dl"></span><button type="button" class="x" onclick="pcMv(${i},-1)" aria-label="Move up" ${i?'':'disabled'}>↑</button><button type="button" class="x" onclick="pcMv(${i},1)" aria-label="Move down" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}<button type="button" class="btn l" style="margin-top:10px" onclick="pcReset()">Reset this page</button></div>`}
+window.pcPage=v=>{pg=v;render()};
+window.pcTog=i=>{const k=sections(pg)[i].k,h=pg=='home'?S.hc.hide:cfg(pg).hide,j=h.indexOf(k);j<0?h.push(k):h.splice(j,1);up()};
+window.pcMv=(i,d)=>{const o=sections(pg).map(x=>x.k),j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];if(pg=='home')S.hc.order=o;else cfg(pg).order=o;up()};
+window.pcReset=()=>{if(pg=='home'){S.hc.order=[];S.hc.hide=[]}else if(S.pc)delete S.pc[pg];up()};
+const h0=V.home;V.home=function(){return h0.apply(V,arguments).replace(/<div style="margin-top:4px"><button class="btn l" onclick="hcEdit=!hcEdit;render\(\)">[^<]*<\/button><\/div>/,'')};
+const s1=V.settings;V.settings=function(){const h=s1.apply(V,arguments),a=h.indexOf('<div class="card"'),b=h.indexOf('<div class="card"',a+10);return b<0?h+panel():h.slice(0,b)+panel()+h.slice(b)};
+const r0=render;render=function(){const r=r0.apply(this,arguments);if(!document.documentElement.classList.contains('lk'))arrange();return r};
+render();
+})();
+</script>
 </body>
 </html>
