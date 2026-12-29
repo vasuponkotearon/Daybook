@@ -758,9 +758,9 @@ const icsCard=()=>`<div class="card"><h2>${ic('cal')}Calendar reminders</h2><p c
 <label class="mut">Repeat weekly classes for how many weeks<input type="number" min="1" max="60" value="${icw}" onchange="icw=Math.max(1,+this.value||16)" style="margin:6px 0 12px"></label><button class="btn" onclick="dlIcs()">Download calendar file</button>${im?`<div style="margin-top:12px">${e(im)}</div>`:''}</div>`;
 const installCard=()=>`<div class="card"><h2>${ic('home')}Install as an app</h2><p class="mut" style="margin:0 0 12px">When this page is hosted on the web, for example on GitHub Pages, you can install it so it opens full screen and works offline.</p>${dip?'<button class="btn" onclick="dip.prompt()">Install app</button>':'<div class="mut">In Chrome, open the three dots menu and choose Install app or Add to Home screen.</div>'}</div>`;
 let lt=0,hcEdit=false,nt='j',ne=null,nf='All',nq='',locked=false,lm='',pm='',xm='',rm2=today.slice(0,7);
-const HK=['quick','exam','slots','safe','bed','people','memory','cal','coming','todo','mood','good','review','reset','goal','glance','note'],HN={slots:'Study windows today',bed:'Bedtime tonight',good:'One good thing',reset:'Weekly reset',quick:'Quick add',exam:'Exam mode (appears before an exam)',safe:'Safe to spend today',people:'Keep in touch (when due)',memory:'From your journal',cal:'Calendar',coming:'Coming up',todo:'To-do',mood:'Mood',review:'Weekly review',goal:'Savings goal',glance:'Today at a glance',note:'Daily note'};
+const HK=['wx','links','quick','exam','slots','safe','bed','people','memory','cal','coming','todo','mood','good','review','reset','goal','glance','note'],HN={wx:'Weather',links:'Quick links',slots:'Study windows today',bed:'Bedtime tonight',good:'One good thing',reset:'Weekly reset',quick:'Quick add',exam:'Exam mode (appears before an exam)',safe:'Safe to spend today',people:'Keep in touch (when due)',memory:'From your journal',cal:'Calendar',coming:'Coming up',todo:'To-do',mood:'Mood',review:'Weekly review',goal:'Savings goal',glance:'Today at a glance',note:'Daily note'};
 const hOrder=()=>{const o=(S.hc.order||[]).filter(k=>HK.includes(k));HK.forEach(k=>{if(!o.includes(k))o.push(k)});return o};
-const HSf=k=>({slots:slotsCard,bed:bedCard,good:goodCard,reset:resetCard,quick:quickCard,exam:examCard,safe:safeCard,people:peopleCard,memory:memoryCard,cal:calHTML,coming:comingUp,todo:todoCard,mood:moodCard,review:reviewCard,goal:goalCard,glance:glanceCard,note:noteCard})[k]();
+const HSf=k=>({slots:slotsCard,bed:bedCard,good:goodCard,reset:resetCard,quick:quickCard,exam:examCard,safe:safeCard,people:peopleCard,memory:memoryCard,cal:calHTML,coming:comingUp,todo:todoCard,mood:moodCard,review:reviewCard,goal:goalCard,glance:glanceCard,note:noteCard,wx:()=>window.uWx?uWx():'',links:()=>window.uLk?uLk():''})[k]();
 function hcPanel(){const o=hOrder(),hd=S.hc.hide;return `<div class="card"><h2>${ic('sliders')}Customize Home</h2><p class="mut" style="margin:0 0 8px">Show, hide or move the sections of this page.</p>${o.map((k,i)=>`<div class="li"><button class="ck ${hd.includes(k)?'':'on'}" onclick="hcTog('${k}')" aria-label="Show ${HN[k]}">${hd.includes(k)?'':'✓'}</button><div class="t">${HN[k]}</div><span class="dl"></span><button class="x" onclick="hcMv(${i},-1)" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="x" onclick="hcMv(${i},1)" aria-label="Move down" ${i<o.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>`}
 function hcTog(k){const h=S.hc.hide,i=h.indexOf(k);if(i>=0)h.splice(i,1);else h.push(k);up()}
 function hcMv(i,d){const o=hOrder(),j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];S.hc.order=o;up()}
@@ -4418,19 +4418,16 @@ a.u-t{color:var(--ink)}
 .u-art{width:72px;height:72px;border-radius:14px;object-fit:cover;flex:none}
 #u-view{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center}#u-view img{max-width:96%;max-height:96%}
 .u-bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.u-bar i{display:block;height:100%;background:var(--ink)}
-.card.wx{background:linear-gradient(145deg,#bfe0ff,#eef7ff)!important;color:#24436b}
-.card.wx-sun{background:linear-gradient(145deg,#ffdcae,#fff5dd)!important;color:#6b4418}
-.card.wx-rain,.card.wx-storm{background:linear-gradient(145deg,#c2cdf2,#e8ecfb)!important;color:#2f3a6e}
-.card.wx-cloud{background:linear-gradient(145deg,#d3dcea,#f2f5fa)!important;color:#33445e}
-:root[data-theme=dark] .card.wx{background:linear-gradient(145deg,#1d3358,#2b4a72)!important;color:#eef5ff}
-.wx-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.wx-top small{display:block;font-size:13px}
-.wx-t{display:block;font-size:62px;line-height:1.1}
-.wx-days{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.wx-day{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.6)}
-:root[data-theme=dark] .wx-day{background:rgba(255,255,255,.12)}
-.wx-day small{display:inline-block;margin-right:8px;font-size:12px}.wx-day b{display:block;font-size:13px}
-.wx-um{margin-top:10px;font-weight:700}
-.wx-foot{display:flex;justify-content:flex-end;gap:12px;margin-top:8px;font-size:11px}.wx-foot a{color:inherit;opacity:.7}
+.card.wx{--wxc:#bcd9f5}.card.wx-sun{--wxc:#ffe2b0}.card.wx-part{--wxc:#ffe9c4}.card.wx-rain,.card.wx-storm{--wxc:#cdd3f4}.card.wx-cloud{--wxc:#dbe2ee}
+.wx-top{display:flex;align-items:center;gap:20px;margin-bottom:12px}
+.wx-orb{position:relative;width:96px;height:96px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,var(--wxc) 0 62%,transparent 72%);color:#52607c}
+.wx-orb i{position:absolute;font-style:normal;color:var(--ink);opacity:.45;font-size:13px;top:8px;right:6px}.wx-orb i+i{top:auto;right:auto;bottom:10px;left:7px;font-size:10px}
+.wx-main{min-width:0}.wx-main span,.wx-main small{display:block}.wx-main small{color:var(--mut);letter-spacing:.08em;font-size:12px}
+.wx-t{display:block;font-family:var(--f2);font-weight:400;font-size:56px;line-height:1.05}
+.wx-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);color:inherit}.wx-row svg{color:#7b89a6}
+.wx-row b{flex:1;font-weight:600}.wx-row small{color:var(--mut);min-width:62px;text-align:right}
+.wx-um{margin-top:8px;display:inline-block;padding:5px 14px;border-radius:99px;border:1px solid var(--line);font-size:13px}
+.wx-foot{display:flex;justify-content:flex-end;gap:12px;margin-top:8px;font-size:11px}.wx-foot a{color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){.wxd{animation:wxd 1.1s linear infinite}}
 @keyframes wxd{0%{translate:0 -3px;opacity:0}40%{opacity:1}100%{translate:-2px 5px;opacity:0}}
 </style>
@@ -4557,15 +4554,15 @@ window.uCity=async()=>{const n=val('u-city');if(!n)return need('u-city');
   S.wx={name:z.name,lat:z.latitude,lon:z.longitude};wx=null;up()}catch(e){wxMsg='Could not search. Check your internet.';render()}};
 window.uHere=()=>{const no=()=>{wxMsg='Location is not available. Type a city instead.';render()};if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(p=>{S.wx={name:'My location',lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2)};wx=null;up()},no,{timeout:10000})};
 window.uCityOff=()=>{delete S.wx;wx=null;wxKey='';wxMsg='';up()};
-const CLOUD='<path d="M22 46a10 10 0 010-20 14 14 0 0127-3 11.5 11.5 0 011 23z" fill="#fff" stroke="#b8cbe4" stroke-width="1.5"/>';
-const SUN=(x,y,r)=>`<g><circle cx="${x}" cy="${y}" r="${r+5}" fill="#ffe39a" opacity=".5"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffc94d"/></g>`;
+const CL=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M10 30a9 9 0 011-18 12 12 0 0123-2 10 10 0 012 20z" fill="#fff" stroke="currentColor" stroke-width="${1.6/k}" stroke-linejoin="round"/>`;
+const SUN=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd98a" stroke="currentColor" stroke-width="1.4"/>`+[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a} ${x} ${y})" d="M${x} ${y-r-3.5}v-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`).join('');
 const KIND=c=>c==0?'sun':c<=3?'part':c<=48?'cloud':c>=95?'storm':'rain';
-const wxIcon=(c,n)=>{const k=KIND(c);return `<svg width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true">${k=='sun'?SUN(32,32,15):(k=='part'?SUN(42,22,11):'')+CLOUD+(k=='rain'?[22,33,44].map((x,i)=>`<path class="wxd" style="animation-delay:${i*.3}s" d="M${x} 50l-3 7" stroke="#4aa3e8" stroke-width="3.5" stroke-linecap="round"/>`).join(''):k=='storm'?'<path d="M34 42l-8 11h6l-3 9 11-13h-6l4-7z" fill="#ffc94d"/>':'')}</svg>`};
+const wxIcon=(c,n)=>{const k=KIND(c);return `<svg width="${n}" height="${n}" viewBox="0 0 48 48" fill="none" aria-hidden="true">${k=='sun'?SUN(24,24,9):(k=='part'?SUN(31,17,7):'')+CL(2,4,1)+(k=='rain'?[16,24,32].map((x,i)=>`<path class="wxd" style="animation-delay:${i*.35}s" d="M${x} 38l-2 5" stroke="#6fb2ea" stroke-width="2.4" stroke-linecap="round"/>`).join(''):k=='storm'?'<path d="M25 33l-5 8h4l-2 6 8-9h-4l3-5z" fill="#ffd98a" stroke="currentColor" stroke-width="1"/>':'')}</svg>`};
 function wxCard(){
  if(!S.wx||!wx)return card('sparkle','Weather',(!S.wx?`<div class="u-add" style="margin:0">${inp('u-city','City, e.g. Bangkok')}${btn('Set','uCity()')}${btn('Use my location','uHere()','l')}</div>`:`<p style="margin:0 0 8px">${wxMsg?'':'Loading…'}</p>${btn('Change place','uCityOff()','l')}`)+(wxMsg?`<p style="margin:8px 0 0">${wxMsg}</p>`:''));
  const c=wx.current,d=wx.daily,rain=i=>d.precipitation_probability_max[i]??0;
- const chip=(i,t)=>`<div class="wx-day">${wxIcon(d.weather_code[i],40)}<span><b>${t}</b><small>${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}°</small><small>💧 ${rain(i)}%</small></span></div>`;
- return `<div class="card wx wx-${KIND(c.weather_code)}"><div class="wx-top"><span><small>📍 ${q(S.wx.name)}</small><b class="wx-t">${Math.round(c.temperature_2m)}°</b><small>${SKY(c.weather_code)}</small></span>${wxIcon(c.weather_code,108)}</div><div class="wx-days">${chip(0,'Today')}${chip(1,'Tomorrow')}</div>${rain(0)>=50?'<div class="wx-um">☂️ Take an umbrella</div>':''}<div class="wx-foot"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a><a href="#" onclick="uCityOff();return false">Change</a></div></div>`}
+ const row=(i,t)=>`<div class="wx-row">${wxIcon(d.weather_code[i],30)}<b>${t}</b><span>${Math.round(d.temperature_2m_min[i])}° / ${Math.round(d.temperature_2m_max[i])}°</span><small>rain ${rain(i)}%</small></div>`;
+ return `<div class="card wx wx-${KIND(c.weather_code)}"><div class="wx-top"><div class="wx-orb">${wxIcon(c.weather_code,64)}<i>✦</i><i>✧</i></div><div class="wx-main"><b class="wx-t">${Math.round(c.temperature_2m)}°</b><span>${SKY(c.weather_code)}</span><small>${q(S.wx.name)}</small></div></div>${row(0,'Today')}${row(1,'Tomorrow')}${rain(0)>=50?'<div class="wx-um">Bring an umbrella ☂</div>':''}<div class="wx-foot"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a><a href="#" onclick="uCityOff();return false">Change</a></div></div>`}
 
 /* ---------- quick links ---------- */
 let lkEdit=false;
@@ -4574,7 +4571,8 @@ window.uAddQ=()=>{const n=val('u-qn'),u=url(val('u-qu'));if(!u)return need('u-qu
 window.uDelQ=i=>{L('links').splice(i,1);up()};
 function linkCard(){const a=L('links');
  return card('bag','Quick links',`<div class="u-tabs">${a.map((l,i)=>`<span style="display:inline-flex;gap:4px;align-items:center"><a class="btn l" href="${q(url(l.u))}" target="_blank" rel="noopener" style="text-decoration:none">${q(l.n)} ↗</a>${lkEdit?x(`uDelQ(${i})`):''}</span>`).join('')}</div>${lkEdit||!a.length?`<div class="u-add">${inp('u-qn','Name, e.g. Registrar')}${inp('u-qu','Paste link')}${btn('Add','uAddQ()')}</div>`:''}${a.length?`<div class="u-add">${btn(lkEdit?'Done':'Edit links','uLkEdit()','l')}</div>`:''}`)}
-const h0=V.home;V.home=function(){const h=h0.apply(V,arguments),add=wxCard()+linkCard();setTimeout(wxLoad,0);const t=h.replace(/<div class="mut">Type it the way[^<]*<\/div>/,'').replace(/<div class="mut" style="margin-top:10px">Try:[^<]*<\/div>/,''),j=t.indexOf('<div class="card"');return j<0?t+add:t.slice(0,j)+add+t.slice(j)};
+window.uWx=wxCard;window.uLk=linkCard;
+const h0=V.home;V.home=function(){const h=h0.apply(V,arguments);setTimeout(wxLoad,0);const t=h.replace(/<div class="mut">Type it the way[^<]*<\/div>/,'').replace(/<div class="mut" style="margin-top:10px">Try:[^<]*<\/div>/,'');return t};
 
 /* ---------- song of the day ---------- */
 const au=new Audio();let found=[],songMsg='',playing=false,ytOpen='';
