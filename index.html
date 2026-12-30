@@ -4695,7 +4695,7 @@ const r0=render;render=function(){const r=r0.apply(this,arguments);fill();if(tab
 .cl-grid{gap:2px;margin:0 -12px}.cl-d{min-height:96px;padding:2px 1px;border-radius:8px;gap:2px}.cl-d .cl-e{font-size:9px;padding:2px 1px;border-radius:4px}
 }
 #pcl h3{font:700 16px var(--f2);margin:0 0 12px}#cl-day{scroll-margin-top:12px}
-.cl-tap{cursor:pointer}
+.cl-tap{cursor:pointer}.cl-links button.on{background:var(--ink);color:var(--on)}
 .cl-tog{display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--line);border-radius:14px;padding:9px 14px;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}.cl-tog i{width:18px;height:18px;border-radius:50%;background:var(--k);box-shadow:inset 0 0 0 1px var(--line)}.cl-tog span{color:var(--mut);font-size:11px;margin-left:auto;padding-left:6px}.cl-tog.on{border-color:var(--ink)}
 .cl-panel>small{display:block;color:var(--mut);font-size:11px;margin:8px 0 6px}
 .cl-pal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:9px;max-width:400px}
@@ -4740,8 +4740,8 @@ function paint(){const cs=getComputedStyle(document.body),base=hsl(cs.getPropert
  el.setProperty('--cl-fill',dark?'40%':'56%')}
 const PAL=Object.keys(TH);
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'';
-const valid=c=>TH[c]?c:hex(c);
-const clr=c=>TH[c]||hex(c);
+const valid=c=>TH[c]||c=='clear'?c:hex(c);
+const clr=c=>c=='clear'?'transparent':TH[c]||hex(c);
 const colOf=i=>clr(i.color)||clr(col(i.cat));
 const marks=()=>S.marks=S.marks||{};
 const mark=d=>clr((S.marks||{})[d]);
@@ -4754,7 +4754,7 @@ const tog=(cur,fn,label)=>{const open=palOpen==fn;return `<button type="button" 
 const pan=(cur,fn,extra)=>{if(palOpen!=fn)return'';const F=((S.favs)||[]).filter(valid);let h='';
  const swatch=(c,l)=>`<button type="button" class="cl-dot${cur==c?' on':''}" style="--k:${clr(c)}" onclick="${fn}('${c}')" aria-label="${l}" aria-pressed="${cur==c}"></button>`;
  h=`<div class="cl-panel">${F.length?`<small>Favourites</small><div class="cl-pal">${F.map((c,i)=>swatch(c,'Favourite '+(i+1))).join('')}</div>`:''}<small>Theme</small><div class="cl-pal">${ROWS.map(r=>[...Array(10)].map((_,i)=>swatch(r+i,`${{s:'Soft',t:'Medium',d:'Deep'}[r]} colour ${i+1}`)).join('')).join('')}</div>
- <div class="cl-links"><button type="button" onclick="clOwn()">Own colour</button>${cur?`<button type="button" onclick="clFav('${cur}')">${F.includes(cur)?'Remove favourite':'Add favourite'}</button><button type="button" onclick="${fn}('')">${extra}</button>`:''}</div>`;
+ <div class="cl-links">${fn=='clMark'?`<button type="button" class="${cur=='clear'?'on':''}" aria-pressed="${cur=='clear'}" onclick="clMark('clear')">Clear background</button>`:''}<button type="button" onclick="clOwn()">Own colour</button>${cur?`${cur=='clear'?'':`<button type="button" onclick="clFav('${cur}')">${F.includes(cur)?'Remove favourite':'Add favourite'}</button>`}<button type="button" onclick="${fn}('')">${extra}</button>`:''}</div>`;
  if(own){const c=toHex(...hslv);h+=`<div class="cl-own"><i id="cl-prev" style="--k:${c}"></i><div>${['Hue','Strength','Light'].map((n,i)=>`<input type="range" class="r${i}" aria-label="${n}" min="${i==2?20:0}" max="${i?(i==2?90:100):359}" value="${hslv[i]}" style="--h:${hslv[0]}" oninput="clHsl(${i},this.value)">`).join('')}</div><button type="button" onclick="${fn}(document.getElementById('cl-prev').dataset.c||'${c}')">Use</button></div>`}
  return h+'</div>'};
 const stay=()=>{if(form)typed=keepDraft()||typed};
@@ -4802,10 +4802,10 @@ window.clSub=(id,i)=>{const t=S.tasks.find(z=>z.id==id);if(t&&t.sub[i]){t.sub[i]
 function month(){const d=lc(day),y=d.getFullYear(),m=d.getMonth(),first=new Date(y,m,1),n=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7)*7;
  let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((w,i)=>`<div class="cl-h${i?'':' sun'}">${w}</div>`).join('');
  for(let i=0;i<n;i++){const x=new Date(y,m,1-first.getDay()+i),k=iso(x),L=items(k).filter(z=>z.ro!='Timetable'),M=mark(k);
-  h+=`<button type="button" class="cl-d${x.getMonth()!=m?' off':''}${k==today?' now':''}${k==day?' sel':''}${x.getDay()?'':' sun'}${L.length?' has':''}" onclick="clDay('${k}')" style="${L.length?`--k0:${colOf(L[0])};`:''}${M?`background:linear-gradient(165deg,color-mix(in srgb,${M} 46%,var(--paper)),color-mix(in srgb,${M} 18%,var(--paper)))`:''}" aria-label="${ld(k,{month:'long',day:'numeric'})}, ${L.length} plans"><b>${x.getDate()}</b>${L.slice(0,4).map(z=>`<span class="cl-e" style="--k:${colOf(z)}"><span>${q(z.n)}</span></span>`).join('')}${L.length>4?`<span class="cl-more">+${L.length-4}</span>`:''}</button>`}
+  h+=`<button type="button" class="cl-d${x.getMonth()!=m?' off':''}${k==today?' now':''}${k==day?' sel':''}${x.getDay()?'':' sun'}${L.length?' has':''}" onclick="clDay('${k}')" style="${L.length?`--k0:${colOf(L[0])};`:''}${M=='transparent'?'background:transparent':M?`background:linear-gradient(165deg,color-mix(in srgb,${M} 46%,var(--paper)),color-mix(in srgb,${M} 18%,var(--paper)))`:''}" aria-label="${ld(k,{month:'long',day:'numeric'})}, ${L.length} plans"><b>${x.getDate()}</b>${L.slice(0,4).map(z=>`<span class="cl-e" style="--k:${colOf(z)}"><span>${q(z.n)}</span></span>`).join('')}${L.length>4?`<span class="cl-more">+${L.length-4}</span>`:''}</button>`}
  return `<div class="cl-grid">${h}</div>`}
 const monday=d=>addd(d,-((lc(d).getDay()+6)%7));
-function week(){const s=monday(day);return `<div class="cl-week">${[0,1,2,3,4,5,6].map(i=>{const k=addd(s,i),L=items(k),M=mark(k);return `<div class="cl-wd${k==today?' now':''}${k==day?' sel':''}${i==6?' sun':''}" role="button" tabindex="0" onclick="clDay('${k}')" onkeydown="if(event.key=='Enter')clDay('${k}')"${M?` style="background:linear-gradient(100deg,color-mix(in srgb,${M} 42%,var(--paper)),color-mix(in srgb,${M} 14%,var(--paper)))"`:''}><div class="cl-wn"><small>${ld(k,{weekday:'short'})}</small><b>${lc(k).getDate()}</b></div><div class="cl-wl">${L.map(z=>`<span class="cl-ev${z.x?' x':''}" style="--k:${colOf(z)}"><time>${z.h||'All day'}${z.he?'<i>'+z.he+'</i>':''}</time><span>${q(z.n)}${z.loc?`<small>${q(z.loc)}</small>`:''}</span></span>`).join('')||'<em>Free</em>'}</div></div>`}).join('')}</div>`}
+function week(){const s=monday(day);return `<div class="cl-week">${[0,1,2,3,4,5,6].map(i=>{const k=addd(s,i),L=items(k),M=mark(k);return `<div class="cl-wd${k==today?' now':''}${k==day?' sel':''}${i==6?' sun':''}" role="button" tabindex="0" onclick="clDay('${k}')" onkeydown="if(event.key=='Enter')clDay('${k}')"${M=='transparent'?' style="background:transparent"':M?` style="background:linear-gradient(100deg,color-mix(in srgb,${M} 42%,var(--paper)),color-mix(in srgb,${M} 14%,var(--paper)))"`:''}><div class="cl-wn"><small>${ld(k,{weekday:'short'})}</small><b>${lc(k).getDate()}</b></div><div class="cl-wl">${L.map(z=>`<span class="cl-ev${z.x?' x':''}" style="--k:${colOf(z)}"><time>${z.h||'All day'}${z.he?'<i>'+z.he+'</i>':''}</time><span>${q(z.n)}${z.loc?`<small>${q(z.loc)}</small>`:''}</span></span>`).join('')||'<em>Free</em>'}</div></div>`}).join('')}</div>`}
 const dur=m=>(m>=60?Math.floor(m/60)+' h ':'')+(m%60?m%60+' min':'');
 function detail(){const L=items(day);let end=null,h='';
  L.forEach(i=>{if(i.h&&end!=null&&mins(i.h)-end>=30)h+=`<div class="cl-free">Free ${dur(mins(i.h)-end)}</div>`;
@@ -4921,6 +4921,33 @@ const h0=V.home;V.home=function(){return h0.apply(V,arguments).replace(/<div sty
 const s1=V.settings;V.settings=function(){const h=s1.apply(V,arguments),a=h.indexOf('<div class="card"'),b=h.indexOf('<div class="card"',a+10);return b<0?h+panel():h.slice(0,b)+panel()+h.slice(b)};
 const r0=render;render=function(){applyNav();const r=r0.apply(this,arguments);if(!document.documentElement.classList.contains('lk'))arrange();return r};
 render();
+})();
+</script>
+<style>
+main,header{max-width:900px}
+html.nv-off #nv{transform:translate3d(-100%,0,0);visibility:hidden}html.nv-off .w{margin-left:0}html.nv-off main,html.nv-off header{max-width:100%}
+html.nv-anim #nv{transition:transform .42s cubic-bezier(.22,.8,.24,1),visibility 0s;will-change:transform}
+html.nv-anim.nv-off #nv{transition:transform .42s cubic-bezier(.22,.8,.24,1),visibility 0s .42s}
+html.nv-anim .w{transition:margin-left .42s cubic-bezier(.22,.8,.24,1)}
+html.nv-anim main,html.nv-anim header{transition:max-width .42s cubic-bezier(.22,.8,.24,1)}
+@media(prefers-reduced-motion:reduce){html.nv-anim #nv,html.nv-anim .w,html.nv-anim main,html.nv-anim header{transition:none}}
+html,body{overscroll-behavior-x:none}
+</style>
+<script>
+/* swipe left hides the menu, swipe right brings it back */
+(()=>{
+const root=document.documentElement,show=()=>root.classList.toggle('nv-off',!!S.nvOff);
+/* leave alone anything that uses a sideways drag of its own */
+const busy=el=>{for(;el&&el.nodeType==1&&el!=document.body;el=el.parentNode){if(el.type=='range'||/^(CANVAS|IFRAME)$/i.test(el.tagName)||(el==document.activeElement&&(/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.isContentEditable)))return true;if(el.scrollWidth>el.clientWidth+4&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true}return false};
+let a=null,rz=0;
+addEventListener('touchstart',e=>{const t=e.touches[0];a=e.touches.length==1&&!root.classList.contains('u-focus')&&!busy(e.target)?{x:t.clientX,y:t.clientY,t:Date.now()}:null},{passive:true});
+addEventListener('touchmove',e=>{if(e.touches.length>1)a=null},{passive:true});
+addEventListener('touchcancel',()=>{a=null},{passive:true});
+addEventListener('touchend',e=>{if(!a)return;const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y,quick=Date.now()-a.t<700;a=null;
+ if(!quick||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||(dx<0)==!!S.nvOff)return;
+ S.nvOff=dx<0;save();show();clearTimeout(rz);rz=setTimeout(()=>dispatchEvent(new Event('resize')),460)},{passive:true});
+show();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.add('nv-anim')));
 })();
 </script>
 </body>
