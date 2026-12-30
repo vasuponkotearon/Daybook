@@ -4329,12 +4329,37 @@ applyTheme();render();
 .fc-b{display:inline-block;position:relative;margin:0 8px 8px 0;padding:6px 14px!important;font-size:13px!important;min-height:0!important}
 .fc-row{display:flex;gap:8px;margin-bottom:8px}.fc-row input{margin:0!important;min-width:0}
 .fc-row input:first-child{flex:2 1 0}.fc-row input[type=number]{flex:1 1 0}
+.nu-top{margin-left:auto;flex:none;border:0;background:none;color:var(--mut);padding:5px 0;font:500 12px var(--f1);cursor:pointer}
+.nu{margin:12px 0 14px}.nu-r{margin-bottom:9px}.nu-h{display:flex;justify-content:space-between;gap:8px;font-size:13px}.nu-h span:last-child{color:var(--mut);text-align:right}.nu-r.over .nu-h span:last-child{color:#e0525a;font-weight:700}
+.nu-b{height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin-top:4px}.nu-b i{display:block;height:100%;border-radius:99px;background:var(--ink)}.nu-r.over .nu-b i{background:#e0525a}
+.nu-ed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 12px}.nu-ed label{font-size:12px;color:var(--mut)}.nu-ed input{width:100%;margin:3px 0 0!important;min-width:0}
+.nu-link{background:none;border:0;padding:4px 0;color:var(--mut);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
 </style>
 <script>
 (()=>{
 const KK='daybook-gemini-key',MODELS=['gemini-3.5-flash','gemini-3.1-flash-lite','gemini-flash-latest'];
 /* the key stays outside S so it never ends up in a backup file */
 const key=()=>{try{return localStorage.getItem(KK)||''}catch(x){return''}};
+/* general adult reference for 2,000 kcal a day; the user can change each one */
+const NUT=[['k','Calories','kcal',2000],['pr','Protein','g',50],['fa','Fat','g',65],['su','Added sugar','g',24]];
+const goal=f=>+((S.nut||{})[f])||NUT.find(n=>n[0]==f)[3];
+const has=v=>v!==undefined&&v!==null&&v!=='';
+const meals=d=>((S.days[d]||{}).meals)||[];
+const sum=(d,f)=>Math.round(meals(d).reduce((a,m)=>a+(+m[f]||0),0)*10)/10;
+let tg=false,nuOpen=false;
+window.nuTg=()=>{nuOpen=!nuOpen;tg=false;render()};
+const judge=(f,v)=>{const g=goal(f),r=Math.round((g-v)*10)/10,u=f=='k'?'kcal':'g';
+ if(f=='pr')return r>0?`${r} ${u} to go`:`Reached${r<0?` (+${-r} ${u})`:''}`;
+ return r<0?`Over by ${-r} ${u}`:r==0?'At the limit':v>=g*.9?`Almost there, ${r} ${u} left`:`${r} ${u} left`};
+function totals(){const L=meals(today),miss=L.filter(m=>!has(m.pr)&&!has(m.fa)&&!has(m.su)).length;
+ let h='<div class="nu">'+NUT.map(([f,n,u])=>{const v=sum(today,f),g=goal(f),over=f!='pr'&&v>g;return `<div class="nu-r${over?' over':''}"><div class="nu-h"><span><b>${n}</b> ${v} / ${g} ${u}</span><span>${judge(f,v)}</span></div><div class="nu-b"><i style="width:${Math.min(100,v/g*100)}%"></i></div></div>`}).join('');
+ if(miss)h+=`<p class="mut" style="margin:0 0 6px;font-size:12px">${miss} meal${miss>1?'s have':' has'} no protein, fat or sugar yet. Tap the name to fill in.</p>`;
+ if(tg)h+=`<div class="nu-ed">${NUT.map(([f,n,u])=>`<label>${n} (${u})<input type="number" inputmode="numeric" min="1" value="${goal(f)}" onchange="ntSet('${f}',this.value)"></label>`).join('')}</div>`;
+ return h+`<button type="button" class="nu-link" aria-expanded="${tg}" onclick="ntTg()">${tg?'Done':'Edit daily targets'}</button></div>`}
+window.ntTg=()=>{tg=!tg;render()};
+window.ntSet=(f,v)=>{S.nut=S.nut||{};const n=Math.round(+v);if(n>0)S.nut[f]=n;else delete S.nut[f];save()};
+window.ntInsight=days=>{const L=days.filter(d=>meals(d).some(m=>has(m.pr)||has(m.fa)||has(m.su)));if(!L.length)return'';
+ return `<h3 style="margin:14px 0 8px;font:700 14px var(--f1)">Average per logged day</h3><div class="nu" style="margin:0">${NUT.slice(1).map(([f,n,u])=>{const v=Math.round(L.reduce((a,d)=>a+sum(d,f),0)/L.length),g=goal(f),over=f!='pr'&&v>g;return `<div class="nu-r${over?' over':''}"><div class="nu-h"><span><b>${n}</b> ${v} / ${g} ${u}</span><span>${f=='pr'?(v>=g?'Reached':'Below target'):(over?'Over':'Within')}</span></div><div class="nu-b"><i style="width:${Math.min(100,v/g*100)}%"></i></div></div>`}).join('')}</div>`};
 let img='',busy=false,err='',note='',added=[],mem='',kmsg='',testing=false;
 const getKey=()=>key()||mem;
 const guess=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h>=17&&h<22?'Dinner':'Snack'};
@@ -4369,12 +4394,13 @@ window.fcTest=async(extra='')=>{testing=true;kmsg='';redraw();
  testing=false;redraw()};
 window.fcUndo=()=>{const t=D(today);t.meals=t.meals.filter(m=>!added.includes(m.id));added=[];img='';note='Removed.';up()};
 window.fcClose=()=>{img='';err='';note='';kmsg='';added=[];render()};
-window.fcKcal=(i,v)=>{const m=D(today).meals[i];m.k=Math.max(0,Math.round(+v||0))||'';edit=null;up()};
+window.fcVal=(i,f,v)=>{const m=D(today).meals[i];if(!m)return;m[f]=v===''?'':Math.max(0,Math.round(+v*10)/10||0);if(f=='k'&&!m.k)m.k='';save()};
+window.fcDone=()=>{edit=null;up()};
 window.fcPick=f=>{if(!f)return;const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);img=c.toDataURL('image/jpeg',.82);fcRun()};
  im.onerror=()=>{URL.revokeObjectURL(u);err='That image could not be opened. Try a JPG or PNG.';redraw()};im.src=u};
 window.fcRun=async()=>{if(busy||!img)return;busy=true;err='';note='';kmsg='';added=[];redraw();
- const body=JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}},{text:'List the food and drink in this photo. For each, estimate calories (kcal) for the portion shown. Write each name in Thai. Reply only with JSON: {"items":[{"name":"...","kcal":0}]}. If there is no food, reply {"items":[]}.'}]}],generationConfig:{responseMimeType:'application/json'}});
+ const body=JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}},{text:'List the food and drink in this photo. For each, estimate calories (kcal), protein (g), total fat (g) and added sugar (g, sugar added in cooking or processing, not natural sugar in fruit or plain milk) for the portion shown. Write each name in Thai. Reply only with JSON: {"items":[{"name":"...","kcal":0,"protein_g":0,"fat_g":0,"added_sugar_g":0}]}. If there is no food, reply {"items":[]}.'}]}],generationConfig:{responseMimeType:'application/json'}});
  try{
   let r;
   for(const m of MODELS){const a=new AbortController(),tm_=setTimeout(()=>a.abort(),45000);
@@ -4382,20 +4408,20 @@ window.fcRun=async()=>{if(busy||!img)return;busy=true;err='';note='';kmsg='';add
    if(![404,429,500,503].includes(r.status))break}
   if(!r.ok)throw r.status==429?'The free limit is used up for now. Try again later.':[400,401,403].includes(r.status)?'Google did not accept the request. Check your API key in Settings.':'Google could not answer (error '+r.status+'). Try again later.';
   const j=await r.json(),txt=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join(''),d=JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim());
-  const L=(d.items||[]).map(x=>({n:String(x.name||''),k:Math.max(0,Math.round(+x.kcal||0))})).filter(x=>x.n);
-  if(L.length){const t=D(today),meal=guess();L.forEach(x=>{const id=uid();added.push(id);t.meals.push({id,t:meal,n:x.n,k:x.k||'',photo:1})});note='✓ Added to '+meal+'. Calories are a rough estimate — tap a menu name to change it.';save()}else err='No food found in this photo.';
+  const g_=v=>v==null||isNaN(+v)?'':Math.max(0,Math.round(+v*10)/10),L=(d.items||[]).map(x=>({n:String(x.name||''),k:Math.max(0,Math.round(+x.kcal||0)),pr:g_(x.protein_g),fa:g_(x.fat_g),su:g_(x.added_sugar_g)})).filter(x=>x.n);
+  if(L.length){const t=D(today),meal=guess();L.forEach(x=>{const id=uid();added.push(id);t.meals.push({id,t:meal,n:x.n,k:x.k||'',pr:x.pr,fa:x.fa,su:x.su,photo:1})});note='✓ Added to '+meal+'. The numbers are rough estimates — tap a menu name to change them.';save()}else err='No food found in this photo.';
  }catch(x){err=typeof x=='string'?x:x instanceof SyntaxError?'The answer could not be read. Try again.':'Could not connect to Google. Check your internet.'}
  busy=false;redraw()};
 let edit=null;window.fcEdit=i=>{const m=D(today).meals[i];if(!m)return;edit=edit===m?null:m;render();const b=document.getElementById('fcedit');if(b){b.focus();b.select()}};
 const f0=V.food;V.food=function(){
  let h=f0.apply(V,arguments);const a=h.indexOf('<form class="f" onsubmit="addM(event)">');
- h=h.slice(0,a)+block()+h.slice(a);
+ const hd=h.lastIndexOf('</h2>',a);
+ h=h.slice(0,hd)+`<button type="button" class="nu-top" aria-expanded="${nuOpen}" onclick="nuTg()">Details <span>${nuOpen?'▴':'▾'}</span></button>`+h.slice(hd,a)+(nuOpen?totals():'')+block()+h.slice(a);
  /* tap a menu name to edit its calories */
  D(today).meals.forEach((m,i)=>{const p=h.indexOf(`<button class="x" onclick="D(today).meals.splice(${i},1);up()"`);if(p<0)return;
   const st=h.lastIndexOf('<div class="li">',p);let row=h.slice(st,p);
   row=row.replace('<div class="t">',`<div class="t" role="button" tabindex="0" style="cursor:pointer" onclick="fcEdit(${i})" onkeydown="if(event.key=='Enter')fcEdit(${i})">`);
-  if(edit===m){const box=`<input id="fcedit" type="number" inputmode="numeric" value="${m.k||''}" placeholder="kcal" onchange="fcKcal(${i},this.value)" onkeydown="if(event.key=='Enter'){if(this.value!=this.defaultValue)this.blur();else fcEdit(${i})}" aria-label="Calories" style="width:92px;margin:0;flex:none">`,old=m.k?`<b>${m.k} kcal</b>`:'';
-   row=old?row.replace(old,()=>box):row+box}
+  if(edit===m)row+=`</div><div class="nu-ed">${NUT.map(([f,n,u],j)=>`<label>${n} (${u})<input ${j?'':'id="fcedit"'} type="number" inputmode="decimal" min="0" value="${has(m[f])?m[f]:''}" oninput="fcVal(${i},'${f}',this.value)" onkeydown="if(event.key=='Enter')fcDone()"></label>`).join('')}<button type="button" class="btn l" style="grid-column:1/-1" onclick="fcDone()">Done</button></div><div style="display:none">`;
   h=h.slice(0,st)+row+h.slice(p)});
  return h};
 const s0=V.settings;V.settings=function(){return s0.apply(V,arguments)+setCard()};
@@ -4869,11 +4895,11 @@ const st0=V.study;V.study=function(){const h=st0.apply(V,arguments);return S.tim
 </style>
 <script>
 (()=>{
-/* Insights: calories eaten, from the Meals list (no targets, just what was logged) */
+/* Insights: calories eaten, from the Meals list (with protein, fat and sugar against the daily targets) */
 const kcal=d=>(((S.days[d]||{}).meals)||[]).reduce((a,m)=>a+(+m.k||0),0);
 function calCard(){
  const N=ip=='w'?7:30,days=[...Array(N)].map((_,i)=>addd(today,i-N+1)),v=days.map(kcal),lg=v.filter(x=>x>0),mx=Math.max(1,...v),sum=v.reduce((a,b)=>a+b,0),sd=d=>ld(d,{month:'short',day:'numeric'});
- return `<div class="card"><h2>${ic('bowl')}Calories eaten</h2><div class="g2"><div class="stat"><b>${kcal(today)}</b><span>kcal today</span></div><div class="stat"><b>${lg.length?Math.round(sum/lg.length):'-'}</b><span>kcal per logged day</span></div></div>${lg.length?`<div class="pc-cols" role="img" aria-label="Calories per day for the last ${N} days">${v.map((x,i)=>`<div style="height:${x?Math.max(3,x/mx*100):0}%" title="${sd(days[i])}: ${x} kcal"></div>`).join('')}</div><div class="pc-x"><span>${sd(days[0])}</span><span>Highest ${mx} kcal</span><span>${sd(today)}</span></div>`:'<p class="mut" style="margin:10px 0 0">No calories logged in this period. Add meals in Health.</p>'}</div>`}
+ return `<div class="card"><h2>${ic('bowl')}Calories eaten</h2><div class="g2"><div class="stat"><b>${kcal(today)}</b><span>kcal today</span></div><div class="stat"><b>${lg.length?Math.round(sum/lg.length):'-'}</b><span>kcal per logged day</span></div></div>${lg.length?`<div class="pc-cols" role="img" aria-label="Calories per day for the last ${N} days">${v.map((x,i)=>`<div style="height:${x?Math.max(3,x/mx*100):0}%" title="${sd(days[i])}: ${x} kcal"></div>`).join('')}</div><div class="pc-x"><span>${sd(days[0])}</span><span>Highest ${mx} kcal</span><span>${sd(today)}</span></div>`:'<p class="mut" style="margin:10px 0 0">No calories logged in this period. Add meals in Health.</p>'}${window.ntInsight?ntInsight(days):''}</div>`}
 const i0=V.insights;V.insights=function(){const h=i0.apply(V,arguments),a=h.indexOf('<div class="card"'),b=h.indexOf('<div class="card"',a+10);return b<0?h+calCard():h.slice(0,b)+calCard()+h.slice(b)};
 
 /* Customize every page from Settings */
@@ -4948,6 +4974,65 @@ addEventListener('touchend',e=>{if(!a)return;const t=e.changedTouches[0],dx=t.cl
  S.nvOff=dx<0;save();show();clearTimeout(rz);rz=setTimeout(()=>dispatchEvent(new Event('resize')),460)},{passive:true});
 show();
 requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.add('nv-anim')));
+})();
+</script>
+<script>
+/* Quick add in Thai */
+(()=>{
+if(window.thQA)return;window.thQA=true;
+const en=window.quickAdd,TH=/[\u0E00-\u0E7F]/;
+const WORDS={'หนึ่ง':1,'สอง':2,'สาม':3,'สี่':4,'ห้า':5,'หก':6,'เจ็ด':7,'แปด':8,'เก้า':9,'สิบ':10,'สิบเอ็ด':11,'สิบสอง':12},W='(\\d{1,2}|สิบเอ็ด|สิบสอง|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)',num=v=>WORDS[v]||+v;
+const p2=n=>String(n).padStart(2,'0');
+function time(s){
+ const R=[[`เที่ยงคืน`,()=>0],[`(?:ตอน|(?<=^|\\s))เที่ยง(?:ตรง|วัน)?`,()=>12],[`บ่าย\\s*${W}(?:\\s*โมง)?`,m=>num(m[1])+12],[`บ่าย\\s*โมง`,()=>13],
+ [`ตี\\s*${W}`,m=>num(m[1])],[`${W}\\s*ทุ่ม`,m=>18+num(m[1])],[`(?:ตอน|(?<=^|\\s))ทุ่ม(?:หนึ่ง)?`,()=>19],
+ [`${W}\\s*โมง\\s*เช้า`,m=>num(m[1])],[`${W}\\s*โมง\\s*เย็น`,m=>{const h=num(m[1]);return h<12?h+12:h}],[`${W}\\s*โมง`,m=>{const h=num(m[1]);return h<=5?h+12:h}],
+ [`(\\d{1,2})[:.](\\d{2})\\s*(?:น\\.|นาฬิกา)`,m=>+m[1]],[`(\\d{1,2}):(\\d{2})`,m=>+m[1]],[`(\\d{1,2})\\s*(?:น\\.|นาฬิกา)`,m=>+m[1]]];
+ for(const[src,f]of R){const m=s.match(new RegExp('(?:(?:ตอน|เวลา)\\s*)?(?:'+src+')(\\s*ครึ่ง)?'));if(!m)continue;
+  const h=f(m),mi=/[:.]\(|\[:\.\]|:\(/.test(src)?+m[2]:/ครึ่ง/.test(m[0])?30:0;if(h>23||mi>59)continue;return{h:p2(h)+':'+p2(mi),s:s.replace(m[0],' ')}}
+ return{h:'',s}}
+function date(s){let m;const cut=(d,x)=>({d,s:s.replace(x,' ')});
+ if((m=s.match(/พรุ่งนี้/)))return cut(addd(today,1),m[0]);
+ if((m=s.match(/มะรืน(?:นี้)?/)))return cut(addd(today,2),m[0]);
+ if((m=s.match(/เมื่อวาน(?:นี้)?/)))return cut(addd(today,-1),m[0]);
+ if((m=s.match(/วันนี้/)))return cut(today,m[0]);
+ /* weekday: plain = the coming one, หน้า = next week, อีก N สัปดาห์ = N weeks on */
+ const WK='(?:สัปดาห์|อาทิตย์)',DAY='(?:วัน(อาทิตย์|จันทร์|อังคาร|พุธ|พฤหัส(?:บดี)?|ศุกร์|เสาร์)|(จันทร์|อังคาร|พุธ|พฤหัส(?:บดี)?|ศุกร์|เสาร์)(?=\\s*หน้า))',MOD=`(${WK}\\s*หน้า|หน้า|อีก\\s*\\d+\\s*${WK}|นี้)`;
+ if((m=s.match(new RegExp(`(?:${MOD}\\s*)?${DAY}(?:\\s*ของ)?(?:\\s*${MOD})?`)))){const name=m[2]||m[3],mod=(m[4]||'')+(m[1]||''),w=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'].findIndex(x=>name.startsWith(x)),dow=lc(today).getDay(),n=/อีก/.test(mod)?+mod.match(/\d+/)[0]:/หน้า/.test(mod)?1:0;
+  const o=n?7*n-(dow+6)%7+(w+6)%7:((w-dow+7)%7||7);return cut(addd(today,o),m[0])}
+ if((m=s.match(/(?:สัปดาห์|อาทิตย์)\s*หน้า/)))return cut(addd(today,7),m[0]);
+ if((m=s.match(/อีก\s*(\d+)\s*(วัน|สัปดาห์|อาทิตย์)/)))return cut(addd(today,+m[1]*(m[2]=='วัน'?1:7)),m[0]);
+ const MN=[['มกราคม','มกรา','ม\\.ค\\.?'],['กุมภาพันธ์','กุมภา','ก\\.พ\\.?'],['มีนาคม','มีนา','มี\\.ค\\.?'],['เมษายน','เมษา','เม\\.ย\\.?'],['พฤษภาคม','พฤษภา','พ\\.ค\\.?'],['มิถุนายน','มิถุนา','มิ\\.ย\\.?'],['กรกฎาคม','กรกฎา','ก\\.ค\\.?'],['สิงหาคม','สิงหา','ส\\.ค\\.?'],['กันยายน','กันยา','ก\\.ย\\.?'],['ตุลาคม','ตุลา','ต\\.ค\\.?'],['พฤศจิกายน','พฤศจิกา','พ\\.ย\\.?'],['ธันวาคม','ธันวา','ธ\\.ค\\.?']];
+ const y=+today.slice(0,4),make=(yy,mo,d)=>{const x=new Date(yy,mo,d);return x.getDate()==d?`${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(d)}`:null};
+ for(let i=0;i<12;i++){if((m=s.match(new RegExp('(?:วันที่\\s*)?(\\d{1,2})\\s*(?:'+MN[i].join('|')+')')))){let d=make(y,i,+m[1]);if(d&&d<today)d=make(y+1,i,+m[1]);if(d)return cut(d,m[0])}}
+ if((m=s.match(/วันที่\s*(\d{1,2})/))){const mo=+today.slice(5,7)-1;let d=make(y,mo,+m[1]);if(!d||d<today)d=make(y,mo+1,+m[1]);if(d)return cut(d,m[0])}
+ return{d:null,s}}
+const EXP=[['Transport',/รถ|แท็กซี่|วิน|บีทีเอส|bts|mrt|น้ำมัน|ตั๋ว|ค่าเดินทาง/i],['Bills',/ค่าหอ|ค่าเช่า|ค่าไฟ|ค่าน้ำ|ค่าเน็ต|ค่าโทร|ค่าเทอม/],['Food',/ข้าว|ก๋วยเตี๋ยว|อาหาร|หมูกระทะ|ชาบู|ส้มตำ|ผัด|แกง|ไก่|หมู|สุกี้|พิซซ่า|เบอร์เกอร์/],['Coffee & snacks',/กาแฟ|ชา|ขนม|เค้ก|ไอติม|ไอศกรีม|น้ำ|นม|โกโก้|มัทฉะ|ลาเต้/],['Shopping',/เสื้อ|กางเกง|กระโปรง|รองเท้า|กระเป๋า|เครื่องสำอาง|สกินแคร์|ของใช้/],['Entertainment',/หนัง|เกม|คอนเสิร์ต|netflix|เพลง/i]];
+const INC=[['Salary',/เงินเดือน|ค่าจ้าง/],['Freelance',/ฟรีแลนซ์|งานพิเศษ|พาร์ทไทม์|จ๊อบ/],['Gift',/ของขวัญ|อั่งเปา|แม่|พ่อ/]];
+function money(name,a,inc,d){const before=S.tx.length,r=en((inc?'+':'')+'x '+a);if(!r||S.tx.length==before)return r;const t=S.tx[S.tx.length-1];
+ t.n=name;t.d=d||today;t.c=((inc?INC:EXP).find(c=>c[1].test(name))||['Other'])[0];
+ return{msg:'Added '+(inc?'income':'expense')+': '+fm(t.a)+' · '+t.c+' · '+name,undo:r.undo}}
+window.quickAdd=raw=>{
+ let s=String(raw||'').replace(/[๐-๙]/g,c=>c.charCodeAt(0)-3664).trim().replace(/\s+/g,' ');
+ if(!TH.test(s))return en(s);
+ s=s.replace(/(\d),(?=\d{3})/g,'$1');let m;
+ const ex=[['วิ่ง','run'],['เดิน','walk'],['ฟิตเนส','gym'],['เวท(?:เทรนนิ่ง)?','gym'],['ปั่นจักรยาน','cycle'],['โยคะ','yoga'],['ว่ายน้ำ','swim'],['เล่นกีฬา','sport'],['ออกกำลังกาย','exercise']];
+ for(const[t,k]of ex)if((m=s.match(new RegExp('^'+t+'\\s*(\\d+)\\s*นาที$'))))return en(k+' '+m[1]);
+ if((m=s.match(/^(?:(?:ดื่ม|กิน)น้ำ(?:เปล่า)?\s*(\d*)\s*(?:แก้ว)?|น้ำ(?:เปล่า)?\s*(\d+)\s*แก้ว)$/)))return en('water '+(m[1]||m[2]||1));
+ if((m=s.match(/^นอน(?:ไป|ได้)?\s*(\d+(?:\.\d)?)\s*(?:ชม\.?|ชั่วโมง)?\s*(ครึ่ง)?$/)))return en('slept '+(+m[1]+(m[2]?.5:0)));
+ if((m=s.match(/^(?:อารมณ์|มู้ด)\s*(แย่มาก|แย่|เหนื่อย|เฉยๆ|เฉย ๆ|โอเค|ดีมาก|ดี|[1-5])$/))){const v={'แย่มาก':1,'แย่':1,'เหนื่อย':2,'เฉยๆ':3,'เฉย ๆ':3,'โอเค':3,'ดี':4,'ดีมาก':5}[m[1]]||m[1];return en('mood '+v)}
+ for(const[t,k]of[['ต้องทำ|สิ่งที่ต้องทำ','todo'],['โน้ต|โน๊ต|จดว่า|บันทึกว่า','note'],['เรื่องดีๆ|เรื่องดี','good'],['อยากลอง','try']])if((m=s.match(new RegExp('^(?:'+t+')[:\\s]*(.+)$'))))return en(k+': '+m[1]);
+ const T=time(s),D_=date(T.s),rest=D_.s.replace(/\s+/g,' ').trim(),A=rest.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*(?:บาท|฿)?$/);
+ /* a price at the end means money, unless it is planned for later */
+ if(A&&A[1]&&!T.h&&(!D_.d||D_.d<=today)){let n=A[1].trim(),inc=false;
+  if(/^\+/.test(n)||/^(รายรับ|ได้เงิน|รับเงิน|ได้รับ)/.test(n)){inc=true;n=n.replace(/^(\+|รายรับ|ได้เงิน|รับเงิน|ได้รับ)\s*/,'')||'รายรับ'}
+  else if(INC.slice(0,2).some(c=>c[1].test(n))&&!/^จ่าย/.test(n))inc=true;
+  else n=n.replace(/^(?:จ่าย|ซื้อ)(?!.*^)\s*/,'')||n;
+  return money(n,+A[2],inc,D_.d)}
+ if(!T.h&&!D_.d&&(m=rest.match(/^ซื้อ\s*(.+)$/)))return en('buy '+m[1].split(/\s*(?:,|และ|กับ)\s*|\s+/).filter(Boolean).join(', '));
+ if(T.h||D_.d){const d=D_.d||today,title=rest.replace(/(^|\s)(ตอน|เวลา)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim()||'นัด',id=uid();S.tasks.push({id,d,h:T.h,n:title,c:0,x:0});
+  return{msg:'Added to calendar: '+title+', '+ld(d,{weekday:'short',month:'short',day:'numeric'})+(T.h?' at '+fmt(tm(T.h)):''),undo:()=>{S.tasks=S.tasks.filter(z=>z.id!=id)}}}
+ return en(s)};
 })();
 </script>
 </body>
