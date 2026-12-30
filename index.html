@@ -4664,10 +4664,13 @@ window.uFind=async()=>{const n=val('u-song');if(!n)return need('u-song');songMsg
 let now=null,sday=today,noEmbed=false;
 au.loop=true;
 const same=(d,s)=>now&&now.d==d&&now.key==(s.yt||s.pre);
-function dock(){let k=document.getElementById('u-dock');if(k)k.remove();if(!now)return;const s=now.s;
- k=document.createElement('div');k.id='u-dock';
- k.innerHTML=(s.yt?`<iframe title="${q(s.t)}" src="https://www.youtube.com/embed/${q(s.yt)}?autoplay=1&playsinline=1&loop=1&playlist=${q(s.yt)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:'')+`<div>${art(s)}<span class="u-t"><b>${q(s.t)}</b><small>${q(s.a)}</small></span>${s.yt?'':`<button type="button" id="u-pp" onclick="uPause()">${au.paused?'Play':'Pause'}</button>`}<button type="button" aria-label="Stop music" onclick="uStop()">✕</button></div>`;
- document.body.appendChild(k)}
+function dock(){let k=document.getElementById('u-yt');if(k&&(!now||k.dataset.k!=now.key)){k.remove();k=null}if(!now||!now.s.yt||k)return;const s=now.s;
+ k=document.createElement('div');k.id='u-yt';k.dataset.k=now.key;
+ k.innerHTML=`<iframe title="${q(s.t)}" src="https://www.youtube.com/embed/${q(s.yt)}?autoplay=1&playsinline=1&loop=1&playlist=${q(s.yt)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ document.body.appendChild(k);follow()}
+function follow(){const k=document.getElementById('u-yt');if(!k)return;const slot=document.getElementById('u-slot'),r=slot&&slot.getBoundingClientRect();
+ if(r&&r.width){const o=(k.offsetParent||document.documentElement).getBoundingClientRect();k.style.cssText=`left:${r.left-o.left}px;top:${r.top-o.top}px;width:${r.width}px;height:${r.height}px`}else k.style.cssText='left:-9999px;top:0;width:320px;height:180px';
+ requestAnimationFrame(follow)}
 function stop(){au.pause();now=null;dock()}
 window.uStop=()=>{stop();render()};
 window.uPause=()=>{au.paused?au.play().catch(()=>{}):au.pause()};
@@ -4679,21 +4682,19 @@ window.uPlay=d=>{const s=D(d).song;if(!s)return;
  dock();render()};
 window.uDelSong=()=>{if(now&&now.d==sday)stop();delete D(sday).song;up()};
 window.uDay=d=>{if(!d)return;jd=d;found=[];songMsg='';render()};
-['play','pause'].forEach(ev=>au.addEventListener(ev,()=>{const t=au.paused?'Play':'Pause',b=document.getElementById('u-pp');if(b)b.textContent=t;const c=document.getElementById('u-play');if(c&&c.dataset.d==(now&&now.d))c.textContent=t}));
+['play','pause'].forEach(ev=>au.addEventListener(ev,()=>{const t=au.paused?'Play':'Pause',c=document.getElementById('u-play');if(c&&c.dataset.d==(now&&now.d))c.textContent=t}));
 const art=s=>`<img class="u-art" alt="" onerror="this.style.visibility='hidden'" src="${s.yt?`https://img.youtube.com/vi/${q(s.yt)}/mqdefault.jpg`:q(url(s.art||''))}">`;
 const ytLink=s=>s.yt?`<a class="btn l" href="https://www.youtube.com/watch?v=${q(s.yt)}" target="_blank" rel="noopener" style="text-decoration:none">YouTube</a>`:'';
 document.addEventListener('securitypolicyviolation',v=>{if(/youtube/.test(v.blockedURI)&&!noEmbed){noEmbed=true;if(now&&now.s.yt)stop();render()}});
 const label=(d,s)=>s.yt?(same(d,s)?'Stop':'Play'):(same(d,s)&&!au.paused?'Pause':'Play');
 const play=(d,s,id)=>s.yt&&noEmbed?'':`<button type="button" class="btn l" ${id} data-d="${d}" onclick="uPlay('${d}')">${label(d,s)}</button>`;
 /* the song follows the date picked in the journal's Write card */
-function songCard(){if(sday!=(jd||today)){sday=jd||today;found=[];songMsg=''}const s=(S.days[sday]||{}).song,all=Object.keys(S.days).filter(d=>d<=today&&S.days[d].song).sort().reverse();
+function songCard(){if(sday!=(jd||today)){sday=jd||today;found=[];songMsg=''}const s=(S.days[sday]||{}).song;
  return card('sparkle','Song of the day',`<p class="mut" style="margin:0 0 8px;font-size:12px">${sday==today?'Today':ld(sday,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</p>
- ${s?`<div class="u-list"><div>${art(s)}<span class="u-t"><b>${q(s.t)}</b><small>${q(s.a)}${s.yt?'':' · 30-second preview'}</small></span>${play(sday,s,'id="u-play"')}${ytLink(s)}${x('uDelSong()')}</div></div>`:`<p class="mut" style="margin:0 0 8px">No song for this day yet.</p>`}
+ ${s?`<div class="u-list"><div>${art(s)}<span class="u-t"><b>${q(s.t)}</b><small>${q(s.a)}${s.yt?'':' · 30-second preview'}</small></span>${play(sday,s,'id="u-play"')}${ytLink(s)}${x('uDelSong()')}</div></div>${s.yt&&same(sday,s)?'<div id="u-slot"></div>':''}`:`<p class="mut" style="margin:0 0 8px">No song for this day yet.</p>`}
  <div class="u-add">${inp('u-song','Song name or YouTube link')}${btn('Find','uFind()')}</div>
- <div class="u-list">${found.map((z,i)=>`<div><img class="u-art" alt="Cover" src="${q(url(z.artworkUrl100||''))}"><span class="u-t">${q(z.trackName)}<small>${q(z.artistName)}</small></span>${btn('Choose',`uUse(${i})`,'l')}</div>`).join('')}</div>${songMsg?`<p style="margin:8px 0 0">${songMsg}</p>`:''}
- ${all.length?`<details style="margin-top:10px" ${histOpen?'open':''} ontoggle="uHist(this.open)"><summary>All songs (${all.length})</summary><div class="u-list">${all.map(d=>{const z=S.days[d].song;return `<div>${art(z)}<span class="u-t" role="button" tabindex="0" style="cursor:pointer" onclick="uDay('${d}')"><b>${q(z.t)}</b><small>${q(z.a)}${z.a?' · ':''}${ld(d,{month:'short',day:'numeric',year:'numeric'})}</small></span>${play(d,z,'')}</div>`}).join('')}</div></details>`:''}`)}
-let histOpen=false;window.uHist=v=>{histOpen=v};
-document.head.insertAdjacentHTML('beforeend',`<style>#u-dock{position:fixed;right:10px;bottom:10px;z-index:50;width:250px;max-width:calc(100vw - 20px);padding:8px;border-radius:18px;background:var(--paper);color:var(--tx);box-shadow:0 6px 24px #0003}#u-dock iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-bottom:6px}#u-dock>div{display:flex;align-items:center;gap:8px}#u-dock .u-art{width:34px;height:34px;border-radius:8px}#u-dock .u-t{flex:1;min-width:0;font-size:12px}#u-dock .u-t>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#u-dock button{background:none;border:0;color:var(--tx);font:600 12px var(--f1);padding:6px;cursor:pointer}</style>`);
+ <div class="u-list">${found.map((z,i)=>`<div><img class="u-art" alt="Cover" src="${q(url(z.artworkUrl100||''))}"><span class="u-t">${q(z.trackName)}<small>${q(z.artistName)}</small></span>${btn('Choose',`uUse(${i})`,'l')}</div>`).join('')}</div>${songMsg?`<p style="margin:8px 0 0">${songMsg}</p>`:''}`)}
+document.head.insertAdjacentHTML('beforeend',`<style>#u-yt{position:absolute;z-index:5}#u-yt iframe{display:block;width:100%;height:100%;border:0;border-radius:14px}#u-slot{aspect-ratio:16/9;margin-top:8px}</style>`);
 const j0=V.journal;V.journal=function(){const h=j0.apply(V,arguments);if(nt!='j')return h;const i=h.indexOf('<div class="card"');return i<0?songCard()+h:h.slice(0,i)+songCard()+h.slice(i)};
 
 /* Money: show only the 5 latest entries until asked */
