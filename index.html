@@ -4347,7 +4347,8 @@ const has=v=>v!==undefined&&v!==null&&v!=='';
 const meals=d=>((S.days[d]||{}).meals)||[];
 const sum=(d,f)=>Math.round(meals(d).reduce((a,m)=>a+(+m[f]||0),0)*10)/10;
 let tg=false,nuOpen=false;
-window.nuTg=()=>{nuOpen=!nuOpen;tg=false;render()};
+/* open and close in place: redrawing the page would replay the water glass animation */
+window.nuTg=()=>{nuOpen=!nuOpen;const box=document.getElementById('nu-box'),b=document.querySelector('.nu-top');box.hidden=!nuOpen;b.setAttribute('aria-expanded',nuOpen);b.querySelector('span').textContent=nuOpen?'▴':'▾'};
 const judge=(f,v)=>{const g=goal(f),r=Math.round((g-v)*10)/10,u=f=='k'?'kcal':'g';
  if(f=='pr')return r>0?`${r} ${u} to go`:`Reached${r<0?` (+${-r} ${u})`:''}`;
  return r<0?`Over by ${-r} ${u}`:r==0?'At the limit':v>=g*.9?`Almost there, ${r} ${u} left`:`${r} ${u} left`};
@@ -4416,7 +4417,7 @@ let edit=null;window.fcEdit=i=>{const m=D(today).meals[i];if(!m)return;edit=edit
 const f0=V.food;V.food=function(){
  let h=f0.apply(V,arguments);const a=h.indexOf('<form class="f" onsubmit="addM(event)">');
  const hd=h.lastIndexOf('</h2>',a);
- h=h.slice(0,hd)+`<button type="button" class="nu-top" aria-expanded="${nuOpen}" onclick="nuTg()">Details <span>${nuOpen?'▴':'▾'}</span></button>`+h.slice(hd,a)+(nuOpen?totals():'')+block()+h.slice(a);
+ h=h.slice(0,hd)+`<button type="button" class="nu-top" aria-expanded="${nuOpen}" onclick="nuTg()">Details <span>${nuOpen?'▴':'▾'}</span></button>`+h.slice(hd,a)+`<div id="nu-box"${nuOpen?'':' hidden'}>${totals()}</div>`+block()+h.slice(a);
  /* tap a menu name to edit its calories */
  D(today).meals.forEach((m,i)=>{const p=h.indexOf(`<button class="x" onclick="D(today).meals.splice(${i},1);up()"`);if(p<0)return;
   const st=h.lastIndexOf('<div class="li">',p);let row=h.slice(st,p);
@@ -4653,27 +4654,46 @@ window.uWx=wxCard;window.uLk=linkCard;
 const h0=V.home;V.home=function(){const h=h0.apply(V,arguments);setTimeout(wxLoad,0);const t=h.replace(/<div class="mut">Type it the way[^<]*<\/div>/,'').replace(/<div class="mut" style="margin-top:10px">Try:[^<]*<\/div>/,'');return t};
 
 /* ---------- song of the day ---------- */
-const au=new Audio();let found=[],songMsg='',playing=false,ytOpen='';
-au.onended=au.onpause=()=>{playing=false;paint()};au.onplay=()=>{playing=true;paint()};
-const paint=()=>{const b=document.getElementById('u-play');if(b)b.textContent=playing?'Pause':'Play'};
+const au=new Audio();let found=[],songMsg='';
 const ytId=u=>(u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)||[])[1];
 window.uFind=async()=>{const n=val('u-song');if(!n)return need('u-song');songMsg='';found=[];
- const id=ytId(n);if(id){D(today).song={t:'YouTube song',a:'',yt:id};au.pause();ytOpen='';up();
-  try{const j=await(await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id))).json(),s=D(today).song;if(s&&s.yt==id&&j.title){s.t=j.title;s.a=j.author_name||'';up()}}catch(e){}return}
+ const id=ytId(n);if(id){const day=sday;D(day).song={t:'YouTube song',a:'',yt:id};if(now&&now.d==day)stop();up();
+  try{const j=await(await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id))).json(),s=D(day).song;if(s&&s.yt==id&&j.title){s.t=j.title;s.a=j.author_name||'';up()}}catch(e){}return}
  try{const j=await(await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=5&country=TH&term='+encodeURIComponent(n))).json();found=(j.results||[]).filter(z=>z.previewUrl);if(!found.length)songMsg='No song found. Try another name, or paste a YouTube link.'}catch(e){songMsg='Search did not work here. Paste a YouTube link instead.'}render()};
-window.uUse=i=>{const z=found[i];au.pause();ytOpen='';D(today).song={t:z.trackName,a:z.artistName,art:z.artworkUrl100,pre:z.previewUrl};found=[];up()};
-window.uPlay=d=>{const s=D(d).song;if(!s)return;if(s.yt){ytOpen=ytOpen==d?'':d;return render()}const src=url(s.pre||'');if(!src)return;if(au.src!=src)au.src=src;au.paused?au.play().catch(()=>{}):au.pause()};
-window.uDelSong=()=>{au.pause();ytOpen='';delete D(today).song;up()};
+/* the player lives outside the page, so changing tabs never stops it */
+let now=null,sday=today,noEmbed=false;
+au.loop=true;
+const same=(d,s)=>now&&now.d==d&&now.key==(s.yt||s.pre);
+function dock(){let k=document.getElementById('u-dock');if(k)k.remove();if(!now)return;const s=now.s;
+ k=document.createElement('div');k.id='u-dock';
+ k.innerHTML=(s.yt?`<iframe title="${q(s.t)}" src="https://www.youtube.com/embed/${q(s.yt)}?autoplay=1&playsinline=1&loop=1&playlist=${q(s.yt)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:'')+`<div>${art(s)}<span class="u-t"><b>${q(s.t)}</b><small>${q(s.a)}</small></span>${s.yt?'':`<button type="button" id="u-pp" onclick="uPause()">${au.paused?'Play':'Pause'}</button>`}<button type="button" aria-label="Stop music" onclick="uStop()">✕</button></div>`;
+ document.body.appendChild(k)}
+function stop(){au.pause();now=null;dock()}
+window.uStop=()=>{stop();render()};
+window.uPause=()=>{au.paused?au.play().catch(()=>{}):au.pause()};
+window.uUse=i=>{const z=found[i];if(now&&now.d==sday)stop();D(sday).song={t:z.trackName,a:z.artistName,art:z.artworkUrl100,pre:z.previewUrl};found=[];up()};
+window.uPlay=d=>{const s=D(d).song;if(!s)return;
+ if(same(d,s)){if(s.yt)stop();else window.uPause();return render()}
+ au.pause();now={d,s,key:s.yt||s.pre};
+ if(!s.yt){const src=url(s.pre||'');if(!src){now=null;return}au.src=src;au.play().catch(()=>{})}
+ dock();render()};
+window.uDelSong=()=>{if(now&&now.d==sday)stop();delete D(sday).song;up()};
+window.uDay=d=>{if(!d)return;jd=d;found=[];songMsg='';render()};
+['play','pause'].forEach(ev=>au.addEventListener(ev,()=>{const t=au.paused?'Play':'Pause',b=document.getElementById('u-pp');if(b)b.textContent=t;const c=document.getElementById('u-play');if(c&&c.dataset.d==(now&&now.d))c.textContent=t}));
 const art=s=>`<img class="u-art" alt="" onerror="this.style.visibility='hidden'" src="${s.yt?`https://img.youtube.com/vi/${q(s.yt)}/mqdefault.jpg`:q(url(s.art||''))}">`;
 const ytLink=s=>s.yt?`<a class="btn l" href="https://www.youtube.com/watch?v=${q(s.yt)}" target="_blank" rel="noopener" style="text-decoration:none">YouTube</a>`:'';
-let noEmbed=false;document.addEventListener('securitypolicyviolation',v=>{if(/youtube/.test(v.blockedURI)&&!noEmbed){noEmbed=true;ytOpen='';render()}});
-const player=(s,d)=>s.yt&&ytOpen==d?`<iframe title="${q(s.t)}" src="https://www.youtube.com/embed/${q(s.yt)}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:8px"></iframe>`:'';
-function songCard(){const s=D(today).song,past=Object.keys(S.days).filter(d=>d!=today&&S.days[d].song).sort().reverse().slice(0,7);
- const row=(s,d,now)=>`<div>${art(s)}<span class="u-t"><b>${q(s.t)}</b><small>${q(s.a)}${now?'':' · '+dlabel(d)}${s.yt?'':' · 30-second preview'}</small></span>${s.yt&&noEmbed?'':`<button type="button" class="btn l" ${now&&!s.yt?'id="u-play"':''} onclick="uPlay('${d}')">${s.yt?(ytOpen==d?'Close':'Play'):now&&playing?'Pause':'Play'}</button>`}${ytLink(s)}${now?x('uDelSong()'):''}</div>${player(s,d)}`;
- return card('sparkle','Song of the day',`${s?`<div class="u-list">${row(s,today,true)}</div>`:''}
+document.addEventListener('securitypolicyviolation',v=>{if(/youtube/.test(v.blockedURI)&&!noEmbed){noEmbed=true;if(now&&now.s.yt)stop();render()}});
+const label=(d,s)=>s.yt?(same(d,s)?'Stop':'Play'):(same(d,s)&&!au.paused?'Pause':'Play');
+const play=(d,s,id)=>s.yt&&noEmbed?'':`<button type="button" class="btn l" ${id} data-d="${d}" onclick="uPlay('${d}')">${label(d,s)}</button>`;
+/* the song follows the date picked in the journal's Write card */
+function songCard(){if(sday!=(jd||today)){sday=jd||today;found=[];songMsg=''}const s=(S.days[sday]||{}).song,all=Object.keys(S.days).filter(d=>d<=today&&S.days[d].song).sort().reverse();
+ return card('sparkle','Song of the day',`<p class="mut" style="margin:0 0 8px;font-size:12px">${sday==today?'Today':ld(sday,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</p>
+ ${s?`<div class="u-list"><div>${art(s)}<span class="u-t"><b>${q(s.t)}</b><small>${q(s.a)}${s.yt?'':' · 30-second preview'}</small></span>${play(sday,s,'id="u-play"')}${ytLink(s)}${x('uDelSong()')}</div></div>`:`<p class="mut" style="margin:0 0 8px">No song for this day yet.</p>`}
  <div class="u-add">${inp('u-song','Song name or YouTube link')}${btn('Find','uFind()')}</div>
  <div class="u-list">${found.map((z,i)=>`<div><img class="u-art" alt="Cover" src="${q(url(z.artworkUrl100||''))}"><span class="u-t">${q(z.trackName)}<small>${q(z.artistName)}</small></span>${btn('Choose',`uUse(${i})`,'l')}</div>`).join('')}</div>${songMsg?`<p style="margin:8px 0 0">${songMsg}</p>`:''}
- ${past.length?`<details style="margin-top:10px"><summary>Earlier songs</summary><div class="u-list">${past.map(d=>row(S.days[d].song,d,false)).join('')}</div></details>`:''}`)}
+ ${all.length?`<details style="margin-top:10px" ${histOpen?'open':''} ontoggle="uHist(this.open)"><summary>All songs (${all.length})</summary><div class="u-list">${all.map(d=>{const z=S.days[d].song;return `<div>${art(z)}<span class="u-t" role="button" tabindex="0" style="cursor:pointer" onclick="uDay('${d}')"><b>${q(z.t)}</b><small>${q(z.a)}${z.a?' · ':''}${ld(d,{month:'short',day:'numeric',year:'numeric'})}</small></span>${play(d,z,'')}</div>`}).join('')}</div></details>`:''}`)}
+let histOpen=false;window.uHist=v=>{histOpen=v};
+document.head.insertAdjacentHTML('beforeend',`<style>#u-dock{position:fixed;right:10px;bottom:10px;z-index:50;width:250px;max-width:calc(100vw - 20px);padding:8px;border-radius:18px;background:var(--paper);color:var(--tx);box-shadow:0 6px 24px #0003}#u-dock iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-bottom:6px}#u-dock>div{display:flex;align-items:center;gap:8px}#u-dock .u-art{width:34px;height:34px;border-radius:8px}#u-dock .u-t{flex:1;min-width:0;font-size:12px}#u-dock .u-t>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#u-dock button{background:none;border:0;color:var(--tx);font:600 12px var(--f1);padding:6px;cursor:pointer}</style>`);
 const j0=V.journal;V.journal=function(){const h=j0.apply(V,arguments);if(nt!='j')return h;const i=h.indexOf('<div class="card"');return i<0?songCard()+h:h.slice(0,i)+songCard()+h.slice(i)};
 
 /* Money: show only the 5 latest entries until asked */
